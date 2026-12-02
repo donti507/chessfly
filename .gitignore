@@ -4,3 +4,5 @@ __pycache__/
 *token*
 new_study/networks/*/
 new_study/networks/*.py
+
+/new_study/data_noorman/
