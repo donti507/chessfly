@@ -54,6 +54,7 @@ Checks of the v2 results. New code is in `code/fix*.py`; all outputs go to `resu
 | `gap3_celltype_counts.py` | Directed pathway counts as stored and at ≥5 synapses, plus raw and detection-corrected ratios to male CNS v1.0 | CPU | `results_v3/gap3_celltype_counts.csv`, `results_v3/gap3_pathway_ratios.csv`, `results_v3/gap3_ratios_heatmap.png`, `results_v3/gap3_corrected_ratios_heatmap.png` |
 | `drift_check1.py` | Tangent-mode predictions and direct simulations of drift under small cell-type gain perturbations | CPU | `results_v3/drift_check1.csv`, `results_v3/drift_check1_example.png` |
 | `drift_check1b.py` | **EXPLORATORY** baseline-subtracted drift on clean networks using one-mode, full-linear, and slow-subspace predictions | CPU | `results_v3/drift_check1b.csv`, `results_v3/drift_check1b_example.png` |
+| `drift_check1c.py` | **EXPLORATORY** periodic drift integration and bump-loss AUCs using the check 1b trajectories | CPU | `results_v3/drift_check1c.csv` |
 
 Shared-region ratios from Scheffer (2025, Table 4) replaced the whole-dataset visibility factors because the hemibrain is a partial brain. [Scheffer (2025)](https://doi.org/10.1101/2025.10.16.682869)
 
@@ -69,6 +70,7 @@ python code/fixC_refit_protocols.py --level 0.5 --out results_v3/fixC_L05.csv
 python code/gap3_celltype_counts.py
 OPENBLAS_NUM_THREADS=1 python code/drift_check1.py
 OPENBLAS_NUM_THREADS=1 python code/drift_check1b.py  # EXPLORATORY
+OPENBLAS_NUM_THREADS=1 python code/drift_check1c.py  # EXPLORATORY
 ```
 
 Found so far: the Codex-filtered male CNS and FlyWire networks have no connection below 5 synapses, while the other versions go down to 3 (the v2 text says ≥3 for all).
