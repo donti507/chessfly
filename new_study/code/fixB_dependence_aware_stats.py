@@ -94,11 +94,16 @@ for name, df, sign in (("own error", own, 1), ("error at weights x0.95", sc, -1)
     m = df.groupby(["source", "level"]).test40.median().reset_index()
     r_net = spearmanr(df.level, df.test40).correlation
     r_fly = spearmanr(m.level, m.test40).correlation
-    null = []
-    for _ in range(10000):
-        mm = m.copy(); mm["level"] = mm.groupby("source")["level"].transform(lambda x: rng.permutation(x.values))
-        null.append(spearmanr(mm.level, mm.test40).correlation)
-    null = np.array(null); p = ((sign * null) >= sign * r_fly - 1e-12).mean()
+    # fast within-fly permutation of noise-level labels (Spearman = Pearson on ranks)
+    from scipy.stats import rankdata
+    lev = m.level.to_numpy(); y = rankdata(m.test40.to_numpy()); y = y - y.mean()
+    groups = [np.flatnonzero(m.source.to_numpy() == s_) for s_ in m.source.unique()]
+    perm_lev = np.tile(lev, (10000, 1))
+    for g_ in groups:
+        perm_lev[:, g_] = rng.permuted(np.tile(lev[g_], (10000, 1)), axis=1)
+    rx = np.apply_along_axis(rankdata, 1, perm_lev); rx = rx - rx.mean(1, keepdims=True)
+    null = (rx @ y) / np.sqrt((rx ** 2).sum(1) * (y ** 2).sum())
+    p = ((sign * null) >= sign * r_fly - 1e-12).mean()
     add("4 noise trade-off", f"rho(noise level, {name}) per-fly medians", round(r_fly, 3), p,
         f"network-level rho was {r_net:.2f}; n={len(m)} fly x level cells; level labels permuted within fly")
 

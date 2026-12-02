@@ -9,7 +9,7 @@
 - A run is **rescued** if its held-out 40-step error is strictly below 30°. A run **fails** if its held-out 40-step error is strictly above 80° or the run diverges. Include diverged runs in the denominator of scheduled protocol attempts and count them as failures. Tabulate failed, rescued, intermediate, and missing outcomes. Summarize 200-step errors separately as persistence.
 - Select restarts and the best eligible protocol using validation error only. Report error on untouched test headings. The candidates are original, long and restart for `best_warm`, with cold added for `best_all`. An all-divergent set counts as a failure. [Fix C protocol summary](results_v3/fixC_summary.csv)
 
-DECISION (N.T.N.): Approve the candidate sets, validation tie-break rule and handling of runs missing for reasons other than divergence. Lock the representation of diverged runs for continuous or rank-based tests and report a sensitivity to that choice.
+APPROVED as proposed (N.T.N., 2 Dec 2026): Approve the candidate sets, validation tie-break rule and handling of runs missing for reasons other than divergence. Lock the representation of diverged runs for continuous or rank-based tests and report a sensitivity to that choice.
 
 ## Confirmatory family and multiplicity
 
@@ -23,7 +23,7 @@ Apply Holm at familywise α = 0.05 across **three** directional tests. Report th
 
 Retain H1's median transplant ratio and H4's mechanism counts as prespecified decision-rule summaries without p-values. Report H5 and the Noorman drift estimates descriptively. [v2 statistics](results/stats_table.csv) · [Fix B](results_v3/fixB_stats.csv)
 
-DECISION (N.T.N.): Approve the Holm family, directions, distance metric and H3 endpoint. Use registered zero-shot error as proposed, with the v2 ratio `R` as sensitivity. Confirm any historical convergence exclusions for ratio analyses. Lock any new confirmatory hypothesis and identify independent data or an untouched holdout before evaluation.
+APPROVED as proposed (N.T.N., 2 Dec 2026): Approve the Holm family, directions, distance metric and H3 endpoint. Use registered zero-shot error as proposed, with the v2 ratio `R` as sensitivity. Confirm any historical convergence exclusions for ratio analyses. Lock any new confirmatory hypothesis and identify independent data or an untouched holdout before evaluation.
 
 ## Exploratory analyses and equivalence
 
@@ -32,4 +32,4 @@ DECISION (N.T.N.): Approve the Holm family, directions, distance metric and H3 e
 - **Refit protocols.** Use the Fix C tables as descriptive results. At level 0.5, between-fly rescues were 19/102 for original and 56/101 for `best_all`. Replace the network × target Wilcoxon p-values with fly-level summaries. Pair protocols by source, target, seed and level, collapse seeds and versions within directed animal pairs, then summarize within source fly. Report fly effects and rescue and failure fractions with denominators. Where justified, use exact source-fly sign-flips. Cluster-bootstrap source networks with target and protocol rows intact, nested inside source-animal resampling for across-animal intervals. Single-animal categories support conditional summaries. [Fix C summary](results_v3/fixC_summary.csv) · [Fix C paired output](results_v3/fixC_paired.csv)
 - **Equivalence.** Any “no difference” claim requires both one-sided equivalence tests against the prespecified **±15°** margin, or the corresponding 90% CI wholly inside that margin at unadjusted α = 0.05. For a confirmatory equivalence endpoint, enter the larger of the two one-sided p-values into Holm. For detector versus between-fly refit error, resample matched source-network clusters jointly within eligible source animals. The existing Fix B interval of −43.6° to 29.2° does not establish equivalence. The same-fly detector comparison comes from FAFB alone. [Fix B](results_v3/fixB_stats.csv)
 
-DECISION (N.T.N.): Approve the fly-level refit aggregation, the prespecified protocol contrasts and levels, and the eligible sources and estimand for each equivalence claim. Confirm that ±15° is scientifically meaningful for those claims.
+APPROVED as proposed (N.T.N., 2 Dec 2026): Approve the fly-level refit aggregation, the prespecified protocol contrasts and levels, and the eligible sources and estimand for each equivalence claim. Confirm that ±15° is scientifically meaningful for those claims.
