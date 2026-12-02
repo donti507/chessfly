@@ -1,0 +1,35 @@
+Own-wiring excluded: mcns|neuron|2|0.0 (90.000°)
+Own-wiring excluded: mcns_neuprint|neuron|2|0.0 (90.000°)
+Own-wiring excluded: hemibrain|neuron|2|0.0 (90.000°)
+H1, source network × target units. Primary success requires r ≥ 0.80 and slope in [0.70, 1.30].
+source_fly  scale    analysis  n_units  median_r  median_slope  meets_criterion
+    pooled   0.01 descriptive      108  0.841634      0.975647             True
+    pooled   0.02     primary      104  0.842472      0.892096             True
+    pooled   0.05 descriptive       92  0.827700      0.872911             True
+      banc   0.01 descriptive       18  0.888111      1.030709             True
+      banc   0.02     primary       18  0.921082      0.905242             True
+      banc   0.05 descriptive       18  0.912679      0.908221             True
+      fafb   0.01 descriptive       54  0.841634      0.975378             True
+      fafb   0.02     primary       54  0.827475      0.888955             True
+      fafb   0.05 descriptive       45  0.812082      0.851067             True
+ hemibrain   0.01 descriptive       12  0.820190      0.976291             True
+ hemibrain   0.02     primary       10  0.774854      0.899269            False
+ hemibrain   0.05 descriptive       10  0.767741      1.067902            False
+      mcns   0.01 descriptive       24  0.827800      0.943481             True
+      mcns   0.02     primary       22  0.822951      0.936148             True
+      mcns   0.05 descriptive       19  0.828115      0.810732             True
+H1 source flies meeting the primary criterion: banc, fafb, mcns
+H3, s = 0.05. Success requires AUC ≥ 0.70. CI clusters on source networks.
+source_fly  n_networks  n_starts  n_lost      auc   ci_low  ci_high  valid_bootstraps  meets_criterion
+    pooled          18      6630    1417 0.674866 0.550380 0.808514              2000            False
+      banc           3      1152     211 0.820885 0.263564 0.979737              1916             True
+      fafb           9      3174     563 0.715463 0.506723 0.914834              2000             True
+ hemibrain           2       768     260 0.627438 0.627438 0.804304              2000            False
+      mcns           4      1536     383 0.583841 0.492417 0.942933              1998            False
+Start counts by scale:
+       control_lost200  diverged  bump_lost200
+scale
+0.01               282         0           446
+0.02               282         0           829
+0.05               282         0          1677
+Persistent source-target failures: 0
