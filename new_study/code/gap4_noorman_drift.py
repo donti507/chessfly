@@ -28,6 +28,9 @@ OUTPUT_DIR = STUDY_DIR / "results_v3"
 TRIALS_PER_FLY = 5
 N_FLIES = 10
 SAMPLE_RATE_HZ = 10
+LAG_SAMPLES = np.arange(1, int(1.5 * SAMPLE_RATE_HZ) + 1)
+LAG_SECONDS = LAG_SAMPLES / SAMPLE_RATE_HZ
+FIT_DESIGN = np.column_stack((2 * LAG_SECONDS, np.ones_like(LAG_SECONDS)))
 BOOTSTRAP_RESAMPLES = 2000
 BOOTSTRAP_SEED = 0
 
@@ -79,9 +82,11 @@ def load_trials(path):
     return dark_data, fly_ids
 
 
-def standing_bouts(bump, rotation, forward, min_samples):
+def standing_bouts(
+    bump, rotation, forward, min_samples, *, rotation_threshold=10, forward_threshold=0.5
+):
     """Yield each qualifying run within one trial, including runs at its edges."""
-    standing = (np.abs(rotation) < 10) & (np.abs(forward) < 0.5)
+    standing = (np.abs(rotation) < rotation_threshold) & (np.abs(forward) < forward_threshold)
     boundaries = np.flatnonzero(np.diff(standing, prepend=False, append=False))
     for start, stop in boundaries.reshape(-1, 2):
         if stop - start >= min_samples:
@@ -106,20 +111,8 @@ def wrapped_msd(bouts, lag_samples):
     return msd
 
 
-def main():
-    download_data(MAT_PATH)
-    data, fly_ids = load_trials(MAT_PATH)
-    min_samples = 2 * SAMPLE_RATE_HZ
-    lag_samples = np.arange(1, int(round(1.5 * SAMPLE_RATE_HZ)) + 1)
-    lags = lag_samples / SAMPLE_RATE_HZ
-    design = np.column_stack((2 * lags, np.ones_like(lags)))
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    csv_path = OUTPUT_DIR / "gap4_noorman_D.csv"
-    figure_path = OUTPUT_DIR / "gap4_noorman_msd.png"
-    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
-    rows = []
-    print("\nPer-fly diffusion (rad^2/s) in standing bouts")
+def fly_fits(data, fly_ids, *, rotation_threshold=10, forward_threshold=0.5):
+    """Fit the same within-bout MSD model to each fly at the given velocity cutoffs."""
     for fly_index, fly_id in enumerate(fly_ids):
         first_trial = fly_index * TRIALS_PER_FLY
         bouts = []
@@ -129,26 +122,47 @@ def main():
                     data.BumpPosition[trial],
                     data.FlyRotate_w2p[trial],
                     data.FlyForward_w2p[trial],
-                    min_samples,
+                    2 * SAMPLE_RATE_HZ,
+                    rotation_threshold=rotation_threshold,
+                    forward_threshold=forward_threshold,
                 )
             )
-        msd = wrapped_msd(bouts, lag_samples)
-        diffusion, intercept = np.linalg.lstsq(design, msd, rcond=None)[0]
+        msd = wrapped_msd(bouts, LAG_SAMPLES)
+        diffusion, intercept = np.linalg.lstsq(FIT_DESIGN, msd, rcond=None)[0]
         standing_s = sum(map(len, bouts)) / SAMPLE_RATE_HZ
-        rows.append(("fly", fly_id, diffusion, intercept, len(bouts), standing_s, "", ""))
-        print(f"  Fly {fly_id}: {diffusion:.6f} ({len(bouts)} bouts, {standing_s:.1f} s)")
+        yield fly_id, diffusion, intercept, len(bouts), standing_s, msd
 
-        (line,) = ax.plot(lags, msd, label=str(fly_id), linewidth=1.8)
+
+def bootstrap_median(diffusion_by_fly):
+    """Return the median D and percentile interval from resampling flies."""
+    rng = np.random.default_rng(BOOTSTRAP_SEED)
+    sample_shape = (BOOTSTRAP_RESAMPLES, len(diffusion_by_fly))
+    draws = rng.choice(diffusion_by_fly, sample_shape, replace=True)
+    low, high = np.percentile(np.median(draws, axis=1), [2.5, 97.5])
+    return np.median(diffusion_by_fly), low, high
+
+
+def main():
+    download_data(MAT_PATH)
+    data, fly_ids = load_trials(MAT_PATH)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    csv_path = OUTPUT_DIR / "gap4_noorman_D.csv"
+    figure_path = OUTPUT_DIR / "gap4_noorman_msd.png"
+    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
+    rows = []
+    print("\nPer-fly diffusion (rad^2/s) in standing bouts")
+    for fly_id, diffusion, intercept, n_bouts, standing_s, msd in fly_fits(data, fly_ids):
+        rows.append(("fly", fly_id, diffusion, intercept, n_bouts, standing_s, "", ""))
+        print(f"  Fly {fly_id}: {diffusion:.6f} ({n_bouts} bouts, {standing_s:.1f} s)")
+
+        (line,) = ax.plot(LAG_SECONDS, msd, label=str(fly_id), linewidth=1.8)
         ax.plot(
-            lags, design @ [diffusion, intercept], "--",
+            LAG_SECONDS, FIT_DESIGN @ [diffusion, intercept], "--",
             color=line.get_color(), linewidth=1.2, alpha=0.8,
         )
 
-    diffusion_by_fly = np.array([row[2] for row in rows])
-    median = np.median(diffusion_by_fly)
-    rng = np.random.default_rng(BOOTSTRAP_SEED)
-    draws = rng.choice(diffusion_by_fly, (BOOTSTRAP_RESAMPLES, N_FLIES), replace=True)
-    low, high = np.percentile(np.median(draws, axis=1), [2.5, 97.5])
+    median, low, high = bootstrap_median([row[2] for row in rows])
     rows.append(("median", "", median, "", "", "", low, high))
 
     with csv_path.open("w", newline="", encoding="utf-8") as file:
@@ -163,7 +177,7 @@ def main():
         title="Bump diffusion during standing in darkness",
         xlabel="Lag (s)",
         ylabel="Mean squared wrapped displacement (rad²)",
-        xticks=lags[::2],
+        xticks=LAG_SECONDS[::2],
     )
     ax.grid(alpha=0.2)
     ax.legend(title="Fly ID", ncols=5, loc="upper left")
