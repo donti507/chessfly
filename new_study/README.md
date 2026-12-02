@@ -74,3 +74,5 @@ OPENBLAS_NUM_THREADS=1 python code/drift_check1c.py  # EXPLORATORY
 ```
 
 Found so far: the Codex-filtered male CNS and FlyWire networks have no connection below 5 synapses, while the other versions go down to 3 (the v2 text says ≥3 for all).
+
+**Preregistration v2** deposited 2 Dec 2026: doi:10.5281/zenodo.24757568 (file labelled DRAFT; content as registered). Confirmatory scripts are written after this date; their commit hash will be recorded here before any confirmatory run.
