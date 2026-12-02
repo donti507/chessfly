@@ -2,9 +2,8 @@
 
 Run after deposit with refit_gains_L0.npz from refit_save_gains.py.
 The default null permutes unordered version-pair scores as written in §4.
-The full run requires an explicit --baseline-inference choice because §4
-specifies a positive-association null and Holm for two comparisons without
-specifying a baseline-comparison null. See the options below.
+The default baseline inference is the one-sided paired permutation test
+specified in PREREGISTRATION_V2_CLARIFICATION.md (10,000 swaps, seed 0).
 
 Start with the 64 frozen ring headings and apply the §6 unperturbed bump-loss
 exclusion before averaging absolute drift. The CSV records the denominator.
@@ -221,36 +220,26 @@ def exact_label_association(pairs, predictor, outcome):
     return hits / total, total
 
 
-def exact_paired_delta(predictor, baseline, outcome):
-    """One-sided paired swaps of rank scores within unordered pair units.
-
-    The observed statistic is Spearman rho(predictor, outcome) minus
-    Spearman rho(baseline, outcome). Under the comparison null the two
-    predictors' rank scores are exchangeable within a pair.
-    """
-    x, z, y = map(rankdata, (predictor, baseline, outcome))
+def paired_delta(predictor, baseline, outcome):
+    """Test delta rho by swapping raw scores and reranking for each draw."""
+    y = rankdata(outcome)
     yc = y - y.mean()
     yn = np.linalg.norm(yc)
-    if not yn or not np.ptp(x) or not np.ptp(z):
+    if not yn or not np.ptp(predictor) or not np.ptp(baseline):
         return np.nan
-    observed = ((x - x.mean()) @ yc / np.linalg.norm(x - x.mean())
-                - (z - z.mean()) @ yc / np.linalg.norm(z - z.mean())) / yn
-    n = len(x)
-    total = 1 << n
-    hits = 0
-    shifts = np.arange(n, dtype=np.uint32)
-    for start in range(0, total, 16384):
-        flags = ((np.arange(start, min(total, start + 16384), dtype=np.uint32)[:, None]
-                  >> shifts) & 1).astype(bool)
-        a = np.where(flags, z, x)
-        b = np.where(flags, x, z)
-        a -= a.mean(axis=1, keepdims=True)
-        b -= b.mean(axis=1, keepdims=True)
-        an, bn = np.linalg.norm(a, axis=1), np.linalg.norm(b, axis=1)
-        ra = np.divide(a @ yc, an * yn, out=np.zeros(len(a)), where=an > 0)
-        rb = np.divide(b @ yc, bn * yn, out=np.zeros(len(b)), where=bn > 0)
-        hits += int(((ra - rb) >= observed - 1e-12).sum())
-    return hits / total
+
+    def rho(values):
+        ranks = rankdata(values, axis=1)
+        ranks -= ranks.mean(axis=1, keepdims=True)
+        norms = np.linalg.norm(ranks, axis=1)
+        return np.divide(ranks @ yc, norms * yn, out=np.zeros(len(ranks)), where=norms > 0)
+
+    observed = rho(predictor[None])[0] - rho(baseline[None])[0]
+    total = 10_000
+    flags = np.random.default_rng(0).integers(0, 2, size=(total, len(y)), dtype=bool)
+    swapped = rho(np.where(flags, baseline, predictor)) - rho(np.where(flags, predictor, baseline))
+    hits = int((swapped >= observed - 1e-12).sum())
+    return (hits + 1) / (total + 1)
 
 
 def holm(values):
@@ -301,7 +290,7 @@ def report(results, permutation, baseline_inference):
     print(f"Exact one-sided positive-association p = {p_positive:.8g} ({assignments} assignments)")
 
     if baseline_inference == "paired-delta":
-        p = [exact_paired_delta(x, pairs[name].to_numpy(), y) for name in BASELINES]
+        p = [paired_delta(x, pairs[name].to_numpy(), y) for name in BASELINES]
     else:
         # In this reading the baseline effects are descriptive and the same
         # preregistered positive-association test underlies both comparisons.
@@ -333,11 +322,11 @@ def main():
     )
     parser.add_argument(
         "--baseline-inference", choices=("paired-delta", "shared-association"),
-        help="Paired one-sided delta-rho tests, or Holm on the shared positive-association p",
+        default="paired-delta",
+        help="10,000 paired one-sided delta-rho permutations with seed 0 (default), "
+             "or Holm on the shared positive-association p",
     )
     args = parser.parse_args()
-    if not args.smoke and args.baseline_inference is None:
-        parser.error("Choose --baseline-inference to resolve the comparison null in §4")
     results = build_results(read_refits(args.gains), args.smoke)
     if args.smoke:
         if len(results) != 1 or results["status"].iat[0] != "ok":
