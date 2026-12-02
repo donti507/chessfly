@@ -1,0 +1,16 @@
+test,quantity,value,p,note
+1a distance~refit,"rho, 20 ordered pairs (naive)",0.673,0.0011406248437424407,n=20; reproduces v2
+1b distance~refit,"rho, 10 unordered pairs, exact permutation (one-sided)",0.673,0.019483575837742503,3628800 permutations
+1c distance~refit,"rho, 20 ordered pairs, block permutation (directions kept together)",0.673,0.0009499525023748813,20000 permutations
+1d jackknife,rho without banc,0.735,0.0027266831840337576,n=14 ordered pairs
+1d jackknife,rho without fafb,0.788,0.0068072826237872775,n=10 ordered pairs
+1d jackknife,rho without fafb_buhmann,0.722,0.0015910371557884054,n=16 ordered pairs
+1d jackknife,rho without fafb_unfiltered,0.568,0.021698206220825807,n=16 ordered pairs
+1d jackknife,rho without hemibrain,0.789,0.0008051334398534122,n=14 ordered pairs
+1d jackknife,rho without mcns,0.58,0.04827681969486584,n=12 ordered pairs
+1d jackknife,rho without mcns_neuprint,0.552,0.01764357025809577,n=18 ordered pairs
+2 pipeline~fly,median refit error detector minus different flies (deg),3.7,,"90% cluster-bootstrap CI [-43.6, 29.2]; equivalent at +-15 deg: False"
+3 H2,ordered pairs with neuron R > cell-type R,12/12,,v2 Wilcoxon p = 2.4e-4 treats pairs as independent
+3 H2,mean log(R_neuron/R_celltype) over source flies,0.531,0.0625,"exact fly-level sign flip, n=4 flies (min possible p = 0.0625)"
+4 noise trade-off,"rho(noise level, own error) per-fly medians",0.922,0.0,network-level rho was 0.65; n=16 fly x level cells; level labels permuted within fly
+4 noise trade-off,"rho(noise level, error at weights x0.95) per-fly medians",-0.922,0.0,network-level rho was -0.88; n=16 fly x level cells; level labels permuted within fly

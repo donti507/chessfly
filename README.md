@@ -2,7 +2,7 @@
 
 **Reconstruction differences rival individual differences in the fly compass connectome and break trained circuit models**
 
-[![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b.svg)](https://arxiv.org/abs/XXXX.XXXXX)
+[![arXiv](https://img.shields.io/badge/arXiv-2610.29205-b31b1b.svg)](https://arxiv.org/abs/2610.29205)
 [![Preregistration](https://img.shields.io/badge/Preregistration-Zenodo-blue.svg)](https://doi.org/10.5281/zenodo.23382486)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -10,7 +10,7 @@ Md Ali Ashraf Yad<sup>1</sup>, Nazifa Tabassum Nabila<sup>2</sup>
 
 <sup>1</sup> Wrocław University of Science and Technology, Poland · <sup>2</sup> Comilla University, Bangladesh
 
-📄 Paper: [arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX) · 📝 Preregistration: [doi:10.5281/zenodo.23382486](https://doi.org/10.5281/zenodo.23382486)
+📄 Paper: [arXiv:2610.29205](https://arxiv.org/abs/2610.29205) · 📝 Preregistration: [doi:10.5281/zenodo.23382486](https://doi.org/10.5281/zenodo.23382486)
 
 <p align="center"><img src="new_study/figures/fig2_differences_one_scale.png" width="900" alt="Measurement and individual differences on one scale"></p>
 
@@ -23,6 +23,18 @@ Neural network models are increasingly built from synapse-resolution connectomes
 - **Models do not transfer between connectomes, even of the same fly.** Refitting about thirty cell-type gains repaired only filtering-level differences; the remaining error tracked wiring distance, whatever its source.
 - **Robustness has a price.** Training with noise traded precision for robustness and gave only partial transfer.
 - **Real fly compasses degrade gradually.** In imaging data (DANDI 000289) the fly compass drifts gradually in darkness, and it works despite wiring differences of the size we measured.
+
+## Work in progress: v3 (branch `v3`)
+
+We are checking the v2 results before a journal submission. Numbers on this branch are **not final**; the paper (arXiv v2) and `main` are unchanged.
+
+| Fix | Question | Status |
+| --- | --- | --- |
+| A | Are wiring distances inflated by low synapse counts? | Done: ranking holds; detector effect ≈ 62% (not 78–83%) of the smallest between-fly difference after depth matching |
+| B | Do the statistics survive dependence between connectome pairs and seeds? | Done: distance–refit link holds (p = 0.02); H2 cannot reach p < 0.05 with 4 flies; "pipeline ≈ fly" not supported |
+| C | Is refit failure real or an artefact of the refit protocol? | Script ready, GPU run pending |
+
+Details and commands: [`new_study/README.md`](new_study/README.md#v3-fixes-work-in-progress).
 
 ## Figures
 
@@ -64,7 +76,7 @@ Janelia FlyEM male CNS and hemibrain connectomes (neuPrint), FlyWire FAFB and BA
 @article{yad2026reconstruction,
   title   = {Reconstruction differences rival individual differences in the fly compass connectome and break trained circuit models},
   author  = {Yad, Md Ali Ashraf and Nabila, Nazifa Tabassum},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  journal = {arXiv preprint arXiv:2610.29205},
   year    = {2026}
 }
 ```
