@@ -51,7 +51,9 @@ Checks of the v2 results. New code is in `code/fix*.py`; all outputs go to `resu
 | `fixA_depth_matched_distances.py` | Distances after thinning every version to the same synapse count (binomial thinning, one threshold ≥5, noise floor subtracted) | CPU, ~10 s | `results_v3/fixA_depth_matched.csv`, `results_v3/fixA_floors.csv` |
 | `fixB_dependence_aware_stats.py` | v2 exploratory statistics re-tested with unordered-pair and fly-level permutation, jackknife, cluster bootstrap | CPU, ~40 s | `results_v3/fixB_stats.csv` |
 | `fixC_refit_protocols.py` | Cell-type refit under five protocols (zero-shot, v2 original, longer, random restarts, cold start) on the 42 Stage 4d networks | GPU, hours | `results_v3/fixC_*.csv` |
-| `gap3_celltype_counts.py` | Directed pathway counts as stored and at ≥5 synapses, plus raw and visibility-normalized ratios to male CNS v1.0 | CPU | `results_v3/gap3_celltype_counts.csv`, `results_v3/gap3_pathway_ratios.csv`, `results_v3/gap3_ratios_heatmap.png` |
+| `gap3_celltype_counts.py` | Directed pathway counts as stored and at ≥5 synapses, plus raw and detection-corrected ratios to male CNS v1.0 | CPU | `results_v3/gap3_celltype_counts.csv`, `results_v3/gap3_pathway_ratios.csv`, `results_v3/gap3_ratios_heatmap.png`, `results_v3/gap3_corrected_ratios_heatmap.png` |
+
+Shared-region ratios from Scheffer (2025, Table 4) replaced the whole-dataset visibility factors because the hemibrain is a partial brain. [Scheffer (2025)](https://doi.org/10.1101/2025.10.16.682869)
 
 `results_v3/stage4d_params.npz` holds the trained Stage 4d networks that Fix C needs (committed as an exception to the `*.npz` rule).
 

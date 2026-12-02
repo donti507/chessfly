@@ -6,9 +6,9 @@ without an underscore include their annotated subdivisions. EPG includes EPGt.
 Parent and subtype rows overlap and should be read at their respective levels.
 
 Ratios compare each pathway and metric with mcns at the same threshold.
-Visibility normalization divides each value by its dataset's whole-dataset
-factor before taking the ratio. Zero mcns denominators and undefined means
-are blank in the CSV.
+Detection correction multiplies each raw ratio by the shared-region
+male-CNS-to-dataset factor. Zero mcns denominators and undefined means are
+blank in the CSV.
 """
 
 from pathlib import Path
@@ -26,27 +26,20 @@ from scipy.sparse import load_npz
 
 from wiring_maps import group_of
 
-# Whole-dataset visible synapses (detected * precision / recall), in synapses.
-# Scheffer (2025), Table 3, https://doi.org/10.1101/2025.10.16.682869
-VISIBLE_SYNAPSE_FACTORS = {
-    "hemibrain": 64_100_000,
-    "FAFB-Buhmann": 190_100_000,
-    "FAFB-Princeton": 162_200_000,
-    "male CNS": 311_800_000,
-    "BANC": 153_000_000,
+# Shared-region detection ratios (male CNS / dataset).
+# Scheffer (2025), Table 4, https://doi.org/10.1101/2025.10.16.682869
+DETECTION_CORRECTION_FACTORS = {
+    "mcns": 1.0,
+    "mcns_neuprint": 1.0,
+    "mcns_v09": 1.0,
+    "hemibrain": 1.34,
+    "fafb": 1.45,  # Princeton detector
+    "fafb_unfiltered": 1.45,
+    "fafb_buhmann": 1.26,
+    "banc": 1.95,
+    "banc_v626": 1.95,
 }
-VISIBILITY_DATASET_BY_VERSION = {
-    "mcns": "male CNS",
-    "mcns_neuprint": "male CNS",
-    "mcns_v09": "male CNS",
-    "hemibrain": "hemibrain",
-    "fafb": "FAFB-Princeton",
-    "fafb_unfiltered": "FAFB-Princeton",
-    "fafb_buhmann": "FAFB-Buhmann",
-    "banc": "BANC",
-    "banc_v626": "BANC",
-}
-VERSIONS = tuple(VISIBILITY_DATASET_BY_VERSION)
+VERSIONS = tuple(DETECTION_CORRECTION_FACTORS)
 REFERENCE = "mcns"
 FOUR_FLIES = ("mcns", "hemibrain", "fafb", "banc")
 BASE_GROUPS = ("EPG", "PEN", "PEN_a", "PEN_b", "PEG", "Delta7", "ER")
@@ -152,42 +145,61 @@ def pathway_ratios(pathway_counts):
         pathway_counts["version"] == REFERENCE, [*match_columns, "value"]
     ].rename(columns={"value": "mcns_value"})
     ratios = pathway_counts.merge(reference, on=match_columns, validate="many_to_one")
-    ratios["visibility_dataset"] = ratios["version"].map(VISIBILITY_DATASET_BY_VERSION)
-    ratios["visible_synapse_factor"] = ratios["visibility_dataset"].map(VISIBLE_SYNAPSE_FACTORS)
+    ratios["detection_correction_factor"] = ratios["version"].map(DETECTION_CORRECTION_FACTORS)
 
     denominator = ratios["mcns_value"].where(ratios["mcns_value"] > 0)
-    reference_factor = VISIBLE_SYNAPSE_FACTORS[VISIBILITY_DATASET_BY_VERSION[REFERENCE]]
     ratios["ratio_vs_mcns"] = ratios["value"] / denominator
-    ratios["visibility_normalized_ratio_vs_mcns"] = (
-        (ratios["value"] / ratios["visible_synapse_factor"]) / (denominator / reference_factor)
+    ratios["detection_corrected_ratio_vs_mcns"] = (
+        ratios["ratio_vs_mcns"] * ratios["detection_correction_factor"]
     )
     return ratios[[
-        *COUNT_KEYS, "metric", "visibility_dataset", "visible_synapse_factor",
-        "ratio_vs_mcns", "visibility_normalized_ratio_vs_mcns",
+        *COUNT_KEYS, "metric", "detection_correction_factor",
+        "ratio_vs_mcns", "detection_corrected_ratio_vs_mcns",
     ]]
 
 
-def save_heatmap(ratios, neuron_counts, path):
+def save_heatmaps(ratios, neuron_counts, output_dir):
     selected = ratios[(ratios["threshold"] == "ge_5") & (ratios["metric"] == "synapses")]
-    grid = selected.pivot(index=PATHWAY_COLUMNS, columns="version", values="ratio_vs_mcns")
-    pathway_order = pd.MultiIndex.from_frame(selected[PATHWAY_COLUMNS].drop_duplicates())
-    grid = grid.reindex(index=pathway_order, columns=VERSIONS)
-    grid = grid.loc[grid[REFERENCE].notna()]
+    reference_paths = selected.loc[
+        (selected["version"] == REFERENCE) & selected["ratio_vs_mcns"].notna(), PATHWAY_COLUMNS
+    ]
+    pathways = pd.MultiIndex.from_frame(reference_paths)
 
     neurons = neuron_counts[neuron_counts["threshold"] == "ge_5"]
-    present = neurons.pivot(index="pre_group", columns="version", values="value") > 0
-    pre = present.loc[grid.index.get_level_values("pre_group"), list(VERSIONS)].to_numpy()
-    post = present.loc[grid.index.get_level_values("post_group"), list(VERSIONS)].to_numpy()
-    values = grid.to_numpy()
+    present = neurons.pivot(index="pre_group", columns="version", values="value").reindex(
+        columns=VERSIONS
+    ) > 0
+    pre = present.loc[pathways.get_level_values("pre_group")].to_numpy()
+    post = present.loc[pathways.get_level_values("post_group")].to_numpy()
     group_available = pre & post
-    colors = np.log2(np.where(group_available & (values > 0), values, np.nan))
-    extent = max(1, np.ceil(np.nanmax(np.abs(colors))))
-    colors[group_available & (values == 0)] = -extent - 1
+    plots = (
+        (
+            "ratio_vs_mcns", "gap3_ratios_heatmap.png",
+            "Pathway synapse counts relative to male CNS v1.0", "log₂ (synapse count / mcns)",
+        ),
+        (
+            "detection_corrected_ratio_vs_mcns", "gap3_corrected_ratios_heatmap.png",
+            "Detection-corrected pathway ratios relative to male CNS v1.0",
+            "log₂ (detection-corrected ratio to mcns)",
+        ),
+    )
+    ratio_columns = [column for column, *_ in plots]
+    ratio_values = selected[ratio_columns]
+    positive = ratio_values.where(ratio_values > 0)
+    extent = max(1, np.ceil(np.log2(positive).abs().max().max()))
+    for column, filename, title, scale_label in plots:
+        grid = selected.pivot(index=PATHWAY_COLUMNS, columns="version", values=column)
+        values = grid.reindex(index=pathways, columns=VERSIONS).to_numpy()
+        colors = np.log2(np.where(group_available & (values > 0), values, np.nan))
+        colors[group_available & (values == 0)] = -extent - 1
+        save_heatmap(colors, pathways, output_dir / filename, extent, title, scale_label)
 
-    panels = np.array_split(np.arange(len(grid)), 6)
+
+def save_heatmap(colors, pathways, path, extent, title, scale_label):
+    panels = np.array_split(np.arange(len(pathways)), 6)
     fig, axes = plt.subplots(1, len(panels), figsize=(24, 16))
     fig.subplots_adjust(left=0.07, right=0.99, bottom=0.13, top=0.92, wspace=0.52)
-    fig.suptitle("Pathway synapse counts relative to male CNS v1.0", fontsize=20, y=0.984)
+    fig.suptitle(title, fontsize=20, y=0.984)
     fig.text(0.5, 0.954, "Connections with ≥5 synapses · pathways with a positive mcns count",
              ha="center", fontsize=12)
 
@@ -198,14 +210,14 @@ def save_heatmap(ratios, neuron_counts, path):
         mesh = ax.imshow(colors[rows], cmap=cmap, vmin=-extent, vmax=extent,
                          interpolation="nearest", aspect="auto")
         ax.set_xticks(np.arange(len(VERSIONS)), VERSIONS, rotation=55, ha="right", fontsize=8)
-        ax.set_yticks(np.arange(len(rows)), [f"{pre} → {post}" for pre, post in grid.index[rows]],
+        ax.set_yticks(np.arange(len(rows)), [f"{pre} → {post}" for pre, post in pathways[rows]],
                       fontsize=6)
         ax.tick_params(axis="both", length=0)
         for spine in ax.spines.values():
             spine.set_visible(False)
 
     scale_ax = fig.add_axes([0.26, 0.048, 0.28, 0.012])
-    fig.colorbar(mesh, cax=scale_ax, orientation="horizontal", label="log₂ (synapse count / mcns)")
+    fig.colorbar(mesh, cax=scale_ax, orientation="horizontal", label=scale_label)
     fig.legend(
         handles=[Patch(color=absent_color, label="Group absent"),
                  Patch(color=zero_color, label="Zero synapses")],
@@ -244,7 +256,7 @@ def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     counts.to_csv(OUTPUT_DIR / "gap3_celltype_counts.csv", index=False, float_format="%.12g")
     ratios.to_csv(OUTPUT_DIR / "gap3_pathway_ratios.csv", index=False, float_format="%.12g")
-    save_heatmap(ratios, neurons, OUTPUT_DIR / "gap3_ratios_heatmap.png")
+    save_heatmaps(ratios, neurons, OUTPUT_DIR)
     print_largest_spreads(pathways)
 
 
