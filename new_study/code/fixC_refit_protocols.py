@@ -167,7 +167,7 @@ for tgt in targets:
         big = lambda X: rep(X, RS)
         g_all = refit(big(W_t), big(M_t), big(g0), big(tid_t), big(valid_t), tuple(big(x) for x in fixed), d0, LONG, seed=11)
         v_all = evaluate(val, T_TRAIN, (big(W_t), big(M_t), g_all, *tuple(big(x) for x in fixed))).reshape(Kb, RS)
-        best = v_all.argmin(1)
+        best = np.where(np.isfinite(v_all), v_all, np.inf).argmin(1)   # ignore diverged (NaN) restarts
         g_best = g_all.reshape(Kb, RS, -1)[torch.arange(Kb), torch.tensor(best, device=dev)]
         record(proto, g_best, best)
     print(f"{tgt:16s} done | {time.time() - t0:6.0f}s", flush=True)

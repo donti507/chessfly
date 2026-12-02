@@ -1,0 +1,19 @@
+level,category,compare,n,median_gain_deg,p
+0.0,2 same fly: filtering,orig - best_warm,12,2.3946325,0.001953125
+0.0,2 same fly: filtering,orig - best_all,12,2.3946325,0.001953125
+0.0,2 same fly: filtering,orig - cold,11,-2.753818,0.8984375
+0.0,3 same fly: synapse detector,orig - best_warm,12,6.322457499999999,0.001953125
+0.0,3 same fly: synapse detector,orig - best_all,12,45.5239285,0.00048828125
+0.0,3 same fly: synapse detector,orig - cold,12,45.028028,0.00341796875
+0.0,4 different flies,orig - best_warm,97,16.229309999999998,5.631946698553892e-16
+0.0,4 different flies,orig - best_all,97,31.910122,2.1514494640093224e-17
+0.0,4 different flies,orig - cold,95,25.828590000000005,7.469063355595662e-12
+0.5,2 same fly: filtering,orig - best_warm,12,0.8068404499999997,0.0009765625
+0.5,2 same fly: filtering,orig - best_all,12,0.8068404499999997,0.0009765625
+0.5,2 same fly: filtering,orig - cold,12,-10.6936417,0.00048828125
+0.5,3 same fly: synapse detector,orig - best_warm,12,20.324592000000003,0.001953125
+0.5,3 same fly: synapse detector,orig - best_all,12,42.308215,0.00048828125
+0.5,3 same fly: synapse detector,orig - cold,12,35.8848165,0.12939453125
+0.5,4 different flies,orig - best_warm,99,10.198491,6.771160334668417e-17
+0.5,4 different flies,orig - best_all,99,16.66740999999999,1.2566893713641387e-17
+0.5,4 different flies,orig - cold,98,13.927181999999998,2.9077879258959256e-07

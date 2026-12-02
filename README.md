@@ -32,7 +32,7 @@ We are checking the v2 results before a journal submission. Numbers on this bran
 | --- | --- | --- |
 | A | Are wiring distances inflated by low synapse counts? | Done: ranking holds; detector effect ≈ 62% (not 78–83%) of the smallest between-fly difference after depth matching |
 | B | Do the statistics survive dependence between connectome pairs and seeds? | Done: distance–refit link holds (p = 0.02); H2 cannot reach p < 0.05 with 4 flies; "pipeline ≈ fly" not supported |
-| C | Is refit failure real or an artefact of the refit protocol? | Script ready, GPU run pending |
+| C | Is refit failure real or an artefact of the refit protocol? | Done: mostly an artefact. With restarts and a cold start, rescue (<30° over 40 steps) rises from 33% to 75% (detector) and 19% to 55% (between flies) in noise-trained networks; over 200 steps most rescued networks still drift |
 
 Details and commands: [`new_study/README.md`](new_study/README.md#v3-fixes-work-in-progress).
 

@@ -1,0 +1,43 @@
+level,category,protocol,n,median_deg,rescued_pct,diverged
+0.0,2 same fly: filtering,zeroshot,12,81.152755,0.0,0
+0.0,2 same fly: filtering,orig,12,47.515406750000004,50.0,0
+0.0,2 same fly: filtering,long,12,7.28043845,58.333333333333336,0
+0.0,2 same fly: filtering,restart,12,7.2562313,58.333333333333336,1
+0.0,2 same fly: filtering,cold,12,45.22909,33.333333333333336,1
+0.0,2 same fly: filtering,best_warm,12,6.8854827499999995,58.333333333333336,0
+0.0,2 same fly: filtering,best_all,12,6.8854827499999995,58.333333333333336,0
+0.0,3 same fly: synapse detector,zeroshot,12,87.849085,0.0,0
+0.0,3 same fly: synapse detector,orig,12,87.30386999999999,16.666666666666668,0
+0.0,3 same fly: synapse detector,long,12,87.239297,16.666666666666668,0
+0.0,3 same fly: synapse detector,restart,12,58.0170285,25.0,2
+0.0,3 same fly: synapse detector,cold,12,38.0733985,25.0,0
+0.0,3 same fly: synapse detector,best_warm,12,68.972175,25.0,0
+0.0,3 same fly: synapse detector,best_all,12,30.330650499999997,50.0,0
+0.0,4 different flies,zeroshot,102,88.63108,0.0,0
+0.0,4 different flies,orig,102,86.190506,3.9215686274509802,5
+0.0,4 different flies,long,102,83.50014,7.8431372549019605,5
+0.0,4 different flies,restart,102,51.895927,13.72549019607843,11
+0.0,4 different flies,cold,102,43.221689,23.529411764705884,2
+0.0,4 different flies,best_warm,98,51.684469,14.285714285714286,0
+0.0,4 different flies,best_all,102,39.941511500000004,33.333333333333336,0
+0.5,2 same fly: filtering,zeroshot,12,44.60852,41.666666666666664,0
+0.5,2 same fly: filtering,orig,12,8.2952075,91.66666666666667,0
+0.5,2 same fly: filtering,long,12,7.185525800000001,91.66666666666667,0
+0.5,2 same fly: filtering,restart,12,6.7568345,91.66666666666667,1
+0.5,2 same fly: filtering,cold,12,23.550452,66.66666666666667,0
+0.5,2 same fly: filtering,best_warm,12,7.0932541,91.66666666666667,0
+0.5,2 same fly: filtering,best_all,12,7.0932541,91.66666666666667,0
+0.5,3 same fly: synapse detector,zeroshot,12,83.30479,0.0,0
+0.5,3 same fly: synapse detector,orig,12,79.873005,33.333333333333336,0
+0.5,3 same fly: synapse detector,long,12,60.5136935,41.666666666666664,0
+0.5,3 same fly: synapse detector,restart,12,13.802154,50.0,2
+0.5,3 same fly: synapse detector,cold,12,29.834854,50.0,0
+0.5,3 same fly: synapse detector,best_warm,12,25.001312249999998,50.0,0
+0.5,3 same fly: synapse detector,best_all,12,21.24810925,75.0,0
+0.5,4 different flies,zeroshot,102,88.11408,0.0,0
+0.5,4 different flies,orig,102,58.583767,18.627450980392158,3
+0.5,4 different flies,long,102,47.66939,28.431372549019606,3
+0.5,4 different flies,restart,102,32.62826,40.19607843137255,9
+0.5,4 different flies,cold,102,41.7269625,34.31372549019608,2
+0.5,4 different flies,best_warm,100,36.842203,42.0,0
+0.5,4 different flies,best_all,101,27.261377,55.445544554455445,0
