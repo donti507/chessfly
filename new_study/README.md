@@ -41,3 +41,26 @@ python code/stage4d_final.py                # full run
 ```
 
 Trained-parameter files (`*.npz`) are not committed; rerun the scripts to regenerate them.
+
+## v3 fixes (work in progress)
+
+Checks of the v2 results. New code is in `code/fix*.py`; all outputs go to `results_v3/`. Nothing in `results/` is changed. Numbers are not final.
+
+| Script | Checks | Runs on | Output |
+| --- | --- | --- | --- |
+| `fixA_depth_matched_distances.py` | Distances after thinning every version to the same synapse count (binomial thinning, one threshold ≥5, noise floor subtracted) | CPU, ~10 s | `results_v3/fixA_depth_matched.csv`, `results_v3/fixA_floors.csv` |
+| `fixB_dependence_aware_stats.py` | v2 exploratory statistics re-tested with unordered-pair and fly-level permutation, jackknife, cluster bootstrap | CPU, ~40 s | `results_v3/fixB_stats.csv` |
+| `fixC_refit_protocols.py` | Cell-type refit under five protocols (zero-shot, v2 original, longer, random restarts, cold start) on the 42 Stage 4d networks | GPU, hours | `results_v3/fixC_*.csv` |
+
+`results_v3/stage4d_params.npz` holds the trained Stage 4d networks that Fix C needs (committed as an exception to the `*.npz` rule).
+
+```bash
+unzip -oq networks/hd_networks_all.zip -d .
+python code/fixA_depth_matched_distances.py --reps 20 --thresh 5
+python code/fixB_dependence_aware_stats.py
+python code/fixC_refit_protocols.py --smoke                      # ~1 min check
+python code/fixC_refit_protocols.py --level 0.0 --out results_v3/fixC_L0.csv
+python code/fixC_refit_protocols.py --level 0.5 --out results_v3/fixC_L05.csv
+```
+
+Found so far: the Codex-filtered male CNS and FlyWire networks have no connection below 5 synapses, while the other versions go down to 3 (the v2 text says ≥3 for all).
