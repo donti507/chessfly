@@ -216,8 +216,12 @@ def train_fit(wiring, seed, networks, checkpoint_dir, device_name, schedule=PROT
 
 
 def cpu_count():
+    # GNU nproc honors OpenMP limits. Count the available cores separately
+    # from the single-thread setting used inside each training worker.
+    count_env = {key: value for key, value in os.environ.items()
+                 if key not in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT")}
     try:
-        return int(subprocess.check_output(["nproc"], text=True).strip())
+        return int(subprocess.check_output(["nproc"], env=count_env, text=True).strip())
     except (OSError, ValueError, subprocess.CalledProcessError):
         return os.cpu_count() or 1
 
