@@ -1,0 +1,5 @@
+- EXPLORATORY — The two archives use the same 18 screened level-zero source networks. 1c samples five synthetic gain draws per network and H3 uses six real wiring targets.
+- The archived 1c spectral-radius AUC was 0.716–0.786, with 9.5%–41.4% bump loss at epsilon 0.0025–0.02.
+- At s = 0.05, H3 AUC was 0.675 with 21.4% loss (1417/6630) after exclusions, compared with 0.707 and 24.3% across all scored starts.
+- Applying H3’s exclusions to 1c gave AUC 0.643–0.773 and 6.1%–39.7% loss. Shared numerical settings were 0.01 (0.694 synthetic, 0.519 real), 0.02 (0.773 synthetic, 0.539 real).
+- The 1c archive ends at epsilon = 0.02. Screening 127 synthetic draws for overlap with each source’s real s = 0.05 Frobenius range gave defined AUCs of 0.664–0.783. The lowest epsilon had no losses in this subset.
