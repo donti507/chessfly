@@ -6,3 +6,4 @@ new_study/networks/*/
 new_study/networks/*.py
 
 /new_study/data_noorman/
+/new_study/results_v3/addB_checkpoints/

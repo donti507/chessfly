@@ -96,7 +96,8 @@ def pen_sides(name, meta, pen):
             if set(labels) == {-1, 1}:
                 return labels, column
 
-    if name == "fafb":
+    # Both detector versions use the same FlyWire v783 root IDs.
+    if name in ("fafb", "fafb_buhmann"):
         by_id = {root: SIDE_VALUES[side] for side, roots in FAFB_PEN_BY_SIDE.items() for root in roots}
         labels = meta.loc[pen, "bodyId"].map(by_id)
         if not labels.isna().any() and set(labels) == {-1, 1}:
