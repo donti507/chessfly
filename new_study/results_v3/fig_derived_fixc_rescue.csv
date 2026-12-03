@@ -1,0 +1,85 @@
+level,category,protocol,steps,n,n_rescued,rescued_pct
+0.0,between flies,best_all,40,102,34,33.333333333333336
+0.0,between flies,best_all,200,102,9,8.823529411764707
+0.0,between flies,best_warm,40,98,14,14.285714285714286
+0.0,between flies,best_warm,200,98,5,5.1020408163265305
+0.0,between flies,cold,40,102,24,23.529411764705884
+0.0,between flies,cold,200,102,5,4.901960784313726
+0.0,between flies,long,40,102,8,7.8431372549019605
+0.0,between flies,long,200,102,2,1.9607843137254901
+0.0,between flies,orig,40,102,4,3.9215686274509802
+0.0,between flies,orig,200,102,2,1.9607843137254901
+0.0,between flies,restart,40,102,14,13.72549019607843
+0.0,between flies,restart,200,102,5,4.901960784313726
+0.0,between flies,zeroshot,40,102,0,0.0
+0.0,between flies,zeroshot,200,102,0,0.0
+0.0,filtering,best_all,40,12,7,58.333333333333336
+0.0,filtering,best_all,200,12,7,58.333333333333336
+0.0,filtering,best_warm,40,12,7,58.333333333333336
+0.0,filtering,best_warm,200,12,7,58.333333333333336
+0.0,filtering,cold,40,12,4,33.333333333333336
+0.0,filtering,cold,200,12,2,16.666666666666668
+0.0,filtering,long,40,12,7,58.333333333333336
+0.0,filtering,long,200,12,7,58.333333333333336
+0.0,filtering,orig,40,12,6,50.0
+0.0,filtering,orig,200,12,3,25.0
+0.0,filtering,restart,40,12,7,58.333333333333336
+0.0,filtering,restart,200,12,6,50.0
+0.0,filtering,zeroshot,40,12,0,0.0
+0.0,filtering,zeroshot,200,12,0,0.0
+0.0,synapse detector,best_all,40,12,6,50.0
+0.0,synapse detector,best_all,200,12,2,16.666666666666668
+0.0,synapse detector,best_warm,40,12,3,25.0
+0.0,synapse detector,best_warm,200,12,1,8.333333333333334
+0.0,synapse detector,cold,40,12,3,25.0
+0.0,synapse detector,cold,200,12,1,8.333333333333334
+0.0,synapse detector,long,40,12,2,16.666666666666668
+0.0,synapse detector,long,200,12,1,8.333333333333334
+0.0,synapse detector,orig,40,12,2,16.666666666666668
+0.0,synapse detector,orig,200,12,0,0.0
+0.0,synapse detector,restart,40,12,3,25.0
+0.0,synapse detector,restart,200,12,1,8.333333333333334
+0.0,synapse detector,zeroshot,40,12,0,0.0
+0.0,synapse detector,zeroshot,200,12,0,0.0
+0.5,between flies,best_all,40,101,56,55.445544554455445
+0.5,between flies,best_all,200,101,12,11.881188118811881
+0.5,between flies,best_warm,40,100,42,42.0
+0.5,between flies,best_warm,200,100,10,10.0
+0.5,between flies,cold,40,102,35,34.31372549019608
+0.5,between flies,cold,200,102,7,6.862745098039215
+0.5,between flies,long,40,102,29,28.431372549019606
+0.5,between flies,long,200,102,5,4.901960784313726
+0.5,between flies,orig,40,102,19,18.627450980392158
+0.5,between flies,orig,200,102,4,3.9215686274509802
+0.5,between flies,restart,40,102,41,40.19607843137255
+0.5,between flies,restart,200,102,10,9.803921568627452
+0.5,between flies,zeroshot,40,102,0,0.0
+0.5,between flies,zeroshot,200,102,0,0.0
+0.5,filtering,best_all,40,12,11,91.66666666666667
+0.5,filtering,best_all,200,12,8,66.66666666666667
+0.5,filtering,best_warm,40,12,11,91.66666666666667
+0.5,filtering,best_warm,200,12,8,66.66666666666667
+0.5,filtering,cold,40,12,8,66.66666666666667
+0.5,filtering,cold,200,12,1,8.333333333333334
+0.5,filtering,long,40,12,11,91.66666666666667
+0.5,filtering,long,200,12,9,75.0
+0.5,filtering,orig,40,12,11,91.66666666666667
+0.5,filtering,orig,200,12,8,66.66666666666667
+0.5,filtering,restart,40,12,11,91.66666666666667
+0.5,filtering,restart,200,12,8,66.66666666666667
+0.5,filtering,zeroshot,40,12,5,41.666666666666664
+0.5,filtering,zeroshot,200,12,0,0.0
+0.5,synapse detector,best_all,40,12,9,75.0
+0.5,synapse detector,best_all,200,12,3,25.0
+0.5,synapse detector,best_warm,40,12,6,50.0
+0.5,synapse detector,best_warm,200,12,3,25.0
+0.5,synapse detector,cold,40,12,6,50.0
+0.5,synapse detector,cold,200,12,0,0.0
+0.5,synapse detector,long,40,12,5,41.666666666666664
+0.5,synapse detector,long,200,12,2,16.666666666666668
+0.5,synapse detector,orig,40,12,4,33.333333333333336
+0.5,synapse detector,orig,200,12,1,8.333333333333334
+0.5,synapse detector,restart,40,12,6,50.0
+0.5,synapse detector,restart,200,12,3,25.0
+0.5,synapse detector,zeroshot,40,12,0,0.0
+0.5,synapse detector,zeroshot,200,12,0,0.0
