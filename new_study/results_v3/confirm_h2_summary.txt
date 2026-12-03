@@ -1,0 +1,39 @@
+Processed H2 network mcns|neuron|0|0.0
+Processed H2 network mcns|neuron|1|0.0
+Own-wiring excluded: mcns|neuron|2|0.0 (90.000°)
+Processed H2 network mcns_neuprint|neuron|0|0.0
+Processed H2 network mcns_neuprint|neuron|1|0.0
+Own-wiring excluded: mcns_neuprint|neuron|2|0.0 (90.000°)
+Processed H2 network hemibrain|neuron|0|0.0
+Processed H2 network hemibrain|neuron|1|0.0
+Own-wiring excluded: hemibrain|neuron|2|0.0 (90.000°)
+Processed H2 network fafb|neuron|0|0.0
+Processed H2 network fafb|neuron|1|0.0
+Processed H2 network fafb|neuron|2|0.0
+Processed H2 network fafb_unfiltered|neuron|0|0.0
+Processed H2 network fafb_unfiltered|neuron|1|0.0
+Processed H2 network fafb_unfiltered|neuron|2|0.0
+Processed H2 network fafb_buhmann|neuron|0|0.0
+Processed H2 network fafb_buhmann|neuron|1|0.0
+Processed H2 network fafb_buhmann|neuron|2|0.0
+Processed H2 network banc|neuron|0|0.0
+Processed H2 network banc|neuron|1|0.0
+Processed H2 network banc|neuron|2|0.0
+H2 pooled Spearman rho over 108 source-network × target units: {'predicted_mean_abs200': np.float64(0.1251822001200377), 'wiring_distance': np.float64(0.07476136784053344), 'delta_w_frobenius': np.float64(0.08606514428344146)}
+Leave-one-source-fly-out correlations (the frozen predictor has no fitted parameters):
+held_out_fly  n_units  predicted_mean_abs200  wiring_distance  delta_w_frobenius
+        mcns       24               0.298261         0.204369           0.613913
+   hemibrain       12              -0.083916         0.395782           0.447552
+        fafb       54               0.144502         0.152074          -0.132990
+        banc       18              -0.095975        -0.360530          -0.339525
+Unordered pairs: 21. Pair-level correlations: {'predicted_mean_abs200': np.float64(0.24285714285714283), 'wiring_distance': np.float64(0.12987012987012986), 'delta_w_frobenius': np.float64(0.23376623376623373)}
+Exact one-sided positive-association p = 0.14373423 (51090942171709440000 assignments)
+Baseline comparison method: paired-delta
+         baseline  pair_delta_rho        p   p_holm
+  wiring_distance        0.112987 0.391361 0.782722
+delta_w_frobenius        0.009091 0.495150 0.782722
+Held-out fly wins over distance: 2/4
+H2 criterion met: False
+Unit status counts:
+status
+ok    108
