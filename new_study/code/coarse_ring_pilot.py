@@ -5,17 +5,13 @@ have zero incoming and outgoing connections. The arbitrary MDS angle frames
 are aligned to mcns by cyclic bin shifts and reflection, maximizing the
 mean blockwise cosine similarity of the unfitted coarse weights.
 
-Fit mean absolute wrapped error over 200 post-cue steps at 16 bin-center
-headings. Add 180 degrees times the sum of squared relative excursions of
-the minimum and maximum EPG L2 amplitudes outside [0.1, 100]. The four block
-multipliers are positive and optimized in log space. Bias and cue amplitude
-are optimized directly. Report both time-averaged and endpoint errors.
+Fit mean absolute wrapped error at post-cue steps 40 and 200, with equal
+weight across the two endpoints and the 16 bin-center cue headings. Add
+50 * max(0, 0.985 - abs(lambda1))**2. The four block multipliers are positive
+and optimized in log space. Bias and cue amplitude are optimized directly.
 
-The Jacobian eigenvalues are ordered by modulus at the state reached after
-settling the zero-heading cue. The drift check uses 64 headings and the
-unchanged check 1c projector and periodic integrator, with the check 1b
-baseline subtraction and relative-amplitude loss flag. Fits exclude loss in
-either trajectory. Pooled medians give each valid ordered pair equal weight.
+The micro-step Jacobian eigenvalues are ordered by modulus after settling
+the zero-heading cue for 300 steps. Pilot 2 ends after the fit table.
 """
 
 import argparse
@@ -29,10 +25,10 @@ from scipy.optimize import minimize
 from scipy.sparse import load_npz
 
 from drift_check1 import (
-    ALPHA, CUE_STEPS, LONG_STEPS, NETWORK_DIR, N_HEADINGS, OUTPUT_DIR, advance,
+    ALPHA, CUE_STEPS, LONG_STEPS, NETWORK_DIR, N_HEADINGS, OUTPUT_DIR, SETTLE_STEPS, advance,
     regression, settle_ring, wrap,
 )
-from drift_check1b import simulate_relative
+from drift_check1b import SLOW_CUTOFF, simulate_relative
 from drift_check1c import follow_bump, local_predictions
 from positions import anchored_angles, infer_angles
 
@@ -48,8 +44,9 @@ READOUT = np.column_stack((np.cos(BIN_ANGLES), np.sin(BIN_ANGLES)))
 OFFSET = np.zeros(2)
 SCALES = np.array([0.02, 0.05, 0.1])
 RESTARTS = 20
-MAX_ITERATIONS = 1200
-AMPLITUDE_LIMITS = (0.1, 100.0)
+MAX_ITERATIONS = 4000
+FIT_ENDPOINTS = (40, LONG_STEPS)
+TARGET_EIGENVALUE = 0.985
 ROUND_OFF = 128 * np.finfo(float).eps
 
 
@@ -116,31 +113,35 @@ def inputs(bias, cue_strength, headings):
 
 
 def fit_trajectory(weights, bias, cue_strength):
-    base, cue = inputs(bias, cue_strength, BIN_ANGLES)
+    # Carry the zero-heading cue in the same batch, then settle it to step 300.
+    base, cue = inputs(bias, cue_strength, np.append(BIN_ANGLES, 0.0))
     state = np.zeros_like(cue)
-    trace = np.empty((LONG_STEPS, N_BINS, N_BINS))
+    errors = []
     for _ in range(CUE_STEPS):
         state = advance(state, weights, cue)
-    for step in range(LONG_STEPS):
+    for step in range(1, LONG_STEPS + 1):
         state = advance(state, weights, base)
-        trace[step] = state[:, EPG]
-    activity = np.maximum(trace, 0)
-    xy = activity @ READOUT
-    decoded = np.arctan2(xy[..., 1], xy[..., 0])
-    error = np.rad2deg(np.abs(wrap(decoded - BIN_ANGLES)))
-    amplitude = np.linalg.norm(activity, axis=-1)
-    return error, amplitude
+        if step in FIT_ENDPOINTS:
+            if not np.isfinite(state).all():
+                return np.full(len(FIT_ENDPOINTS), np.nan), state[-1]
+            xy = np.maximum(state[:-1, EPG], 0) @ READOUT
+            decoded = np.arctan2(xy[:, 1], xy[:, 0])
+            errors.append(np.rad2deg(np.abs(wrap(decoded - BIN_ANGLES))).mean())
+    bump = state[-1:]
+    for _ in range(LONG_STEPS, SETTLE_STEPS):
+        bump = advance(bump, weights, base)
+    return np.asarray(errors), bump[0]
 
 
 def fit_metrics(params, coarse):
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-        factors = np.exp(params[:4])
-        error, amplitude = fit_trajectory(scaled(coarse, factors), *params[4:])
-        minimum, maximum = amplitude.min(), amplitude.max()
-        lo, hi = AMPLITUDE_LIMITS
-        penalty = 180 * (max(0, 1 - minimum / lo)**2 + max(0, maximum / hi - 1)**2)
-        objective = error.mean() + penalty
-    return objective, error, minimum, maximum, penalty
+        weights = scaled(coarse, np.exp(params[:4]))
+        error, bump = fit_trajectory(weights, *params[4:])
+        if not (np.isfinite(error).all() and np.isfinite(bump).all()):
+            return np.inf, error, np.full(N_UNITS, np.nan, dtype=complex)
+        eigen = eigenvalues(weights, bump)
+        objective = error.mean() + 50 * max(0, TARGET_EIGENVALUE - abs(eigen[0]))**2
+    return objective, error, eigen
 
 
 def loss(params, coarse):
@@ -169,16 +170,11 @@ def fit_version(coarse):
     return best.x, best_restart, converged, bool(best.success)
 
 
-def eigenvalues(weights, bias, cue_strength):
-    cue_heading = np.zeros(1)
-    base, cue = inputs(bias, cue_strength, cue_heading)
-    ring, _, _ = settle_ring(weights, base, cue, EPG, READOUT, OFFSET, cue_heading)
-    if not np.isfinite(ring).all():
-        return np.full(2, complex(np.nan, np.nan))
-    jacobian = (1 - ALPHA) * np.eye(N_UNITS) + ALPHA * (ring[0] > 0)[:, None] * weights
+def eigenvalues(weights, bump):
+    jacobian = (1 - ALPHA) * np.eye(N_UNITS) + ALPHA * (bump > 0)[:, None] * weights
     eigen = np.linalg.eigvals(jacobian)
     order = np.lexsort((-eigen.imag, -eigen.real, -np.abs(eigen)))
-    return eigen[order[:2]]
+    return eigen[order]
 
 
 def fit_case(case):
@@ -186,17 +182,16 @@ def fit_case(case):
     params, restart, converged, best_converged = fit_version(coarse)
     factors = np.exp(params[:4])
     bias, cue_strength = params[4:]
-    objective, error, minimum, maximum, penalty = fit_metrics(params, coarse)
-    first, second = eigenvalues(scaled(coarse, factors), bias, cue_strength)
+    objective, error, eigen = fit_metrics(params, coarse)
+    first, second = eigen[:2]
     return dict(
         analysis=LABEL, version=version,
-        mean_error40_deg=error[:40].mean(), mean_error200_deg=error.mean(),
-        endpoint_error40_deg=error[39].mean(), endpoint_error200_deg=error[199].mean(),
+        error40_deg=error[0], error200_deg=error[1],
         **dict(zip(("gEE", "gEI", "gIE", "gII"), factors)), b=bias, c=cue_strength,
         lambda1=first.real, lambda1_imag=first.imag, lambda2=second.real, lambda2_imag=second.imag,
-        min_amplitude=minimum, max_amplitude=maximum, amplitude_penalty_deg=penalty,
+        n_eigenvalues_gt_0_97=int((np.abs(eigen) > SLOW_CUTOFF).sum()), converged=best_converged,
         objective_deg=objective, n_restarts=RESTARTS, max_iterations=MAX_ITERATIONS, best_restart=restart,
-        n_converged_restarts=converged, best_converged=best_converged,
+        n_converged_restarts=converged,
         empty_epg_bins=int((population[EPG] == 0).sum()), empty_delta7_bins=int((population[~EPG] == 0).sum()),
         alignment_bin_shift=shift, alignment_reflected=reflected, alignment_similarity=similarity,
     )
@@ -270,14 +265,17 @@ def main():
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         for row in pool.map(fit_case, cases):
             fits.append(row)
-            print(f"{LABEL} {row['version']}: mean 200-step error {row['mean_error200_deg']:.2f}°", flush=True)
-    drift = drift_check(cases, fits)
+            print(f"{LABEL} {row['version']}: 200-step error {row['error200_deg']:.2f}°", flush=True)
     fit_table = pd.DataFrame(fits)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    fit_table.to_csv(args.out_dir / "coarse_ring_pilot_fits.csv", index=False)
-    drift.to_csv(args.out_dir / "coarse_ring_pilot_drift.csv", index=False)
-    print(f"\n{LABEL} fitted models\n" + fit_table.to_string(index=False, float_format=lambda x: f"{x:.5g}"))
-    print(f"\n{LABEL} baseline-subtracted 200-step drift\n" + drift.to_string(index=False, float_format=lambda x: f"{x:.5g}"))
+    columns = ["analysis", "version", "error40_deg", "error200_deg", "lambda1", "lambda1_imag",
+               "lambda2", "lambda2_imag", "n_eigenvalues_gt_0_97", "converged"]
+    fit_table[columns].to_csv(args.out_dir / "coarse_ring_pilot2_fits.csv", index=False)
+    print(f"\n{LABEL} fitted models\n" + fit_table[columns].to_string(index=False, float_format=lambda x: f"{x:.5g}"))
+    leading_modulus = np.hypot(fit_table["lambda1"], fit_table["lambda1_imag"])
+    passes = int(((fit_table["error200_deg"] < 30) & (leading_modulus > SLOW_CUTOFF)).sum())
+    print(f"{LABEL} ≥4/6 with 200-step error < 30° and |lambda1| > {SLOW_CUTOFF}: "
+          f"{'yes' if passes >= 4 else 'no'} ({passes}/{len(fits)})")
 
 
 if __name__ == "__main__":
