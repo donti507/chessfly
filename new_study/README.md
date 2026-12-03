@@ -55,6 +55,7 @@ Checks of the v2 results. New code is in `code/fix*.py`; all outputs go to `resu
 | `drift_check1.py` | Tangent-mode predictions and direct simulations of drift under small cell-type gain perturbations | CPU | `results_v3/drift_check1.csv`, `results_v3/drift_check1_example.png` |
 | `drift_check1b.py` | **EXPLORATORY** baseline-subtracted drift on clean networks using one-mode, full-linear, and slow-subspace predictions | CPU | `results_v3/drift_check1b.csv`, `results_v3/drift_check1b_example.png` |
 | `drift_check1c.py` | **EXPLORATORY** periodic drift integration and bump-loss AUCs using the check 1b trajectories | CPU | `results_v3/drift_check1c.csv` |
+| `h2_diagnosis.py` | **EXPLORATORY** post-hoc diagnosis of failed H2 using transplant scaling, bump loss versus intact drift, and intrinsic drift on refitted rings | CPU | `results_v3/h2diag_*.csv`, `results_v3/h2diag_linearity.png` |
 
 Shared-region ratios from Scheffer (2025, Table 4) replaced the whole-dataset visibility factors because the hemibrain is a partial brain. [Scheffer (2025)](https://doi.org/10.1101/2025.10.16.682869)
 
