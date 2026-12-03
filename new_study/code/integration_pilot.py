@@ -3,6 +3,11 @@
 From new_study/, run `unzip -oq networks/hd_networks_all.zip` if data are missing.
 Run `python code/integration_pilot.py --smoke` for one wiring and 200 updates.
 Run `python code/integration_pilot.py` for both wirings and both seeds.
+Run `python code/integration_pilot.py --updates 20000 --out pilot2` for Pilot 2.
+The learning curve uses the current checkpoint on fixed 80-step validation OU
+sequences. The final gate uses held-out 80-step OU gain at the last update and
+the relative validation error reduction over the last 4,000 updates. The
+full test suite still uses the checkpoint selected by validation error.
 
 The local mcns and published FlyWire v783 side annotations identify soma side,
 used here as a proxy for the side of the protocerebral-bridge PEN glomerulus.
@@ -10,6 +15,7 @@ When available, explicit bridge-side or glomerulus annotations take precedence.
 """
 
 import argparse
+import csv
 import re
 import time
 from dataclasses import dataclass
@@ -33,6 +39,10 @@ OU_TAU = 10
 MICRO_STEPS = 2
 ALPHA = 0.5
 LEARNING_RATE = 1e-3
+CURVE_INTERVAL = 1000
+FLAT_WINDOW = 4000
+FLAT_THRESHOLD = 0.05
+GAIN_THRESHOLD = 0.9
 SIDE_VALUES = {"left": 1, "l": 1, "right": -1, "r": -1}
 GLOMERULUS = re.compile(r"(?<![A-Z])([LR])\s*[1-9](?![0-9])", re.IGNORECASE)
 
@@ -177,7 +187,7 @@ def wrapped_error(decoded, target):
     return torch.rad2deg(difference.abs()).mean()
 
 
-def train_network(name, seed, model, updates, eval_every, batch, n_train, val):
+def train_network(name, seed, model, updates, eval_every, batch, n_train, val, log_curve):
     W, _, _, epg, _, _ = model
     train = make_trials(n_train, TRAIN_HORIZON, 11000 + 100 * seed, W.device)
     target = train.target()
@@ -187,6 +197,7 @@ def train_network(name, seed, model, updates, eval_every, batch, n_train, val):
     optimizer = torch.optim.Adam(params.values(), lr=LEARNING_RATE)
     rng = torch.Generator().manual_seed(1000 * WIRINGS.index(name) + seed)
     best_error = float("inf")
+    curve_errors = {}
     for update in range(1, updates + 1):
         indices = torch.randint(n_train, (batch,), generator=rng).to(W.device)
         prediction = run(train[indices], model, params)
@@ -195,7 +206,7 @@ def train_network(name, seed, model, updates, eval_every, batch, n_train, val):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(params.values(), max_norm=1.0)
         optimizer.step()
-        if update % eval_every == 0:
+        if update % eval_every == 0 or update == updates:
             with torch.no_grad():
                 decoded = angle(run(val, model, params))
                 error = wrapped_error(decoded, val_target).item()
@@ -204,9 +215,25 @@ def train_network(name, seed, model, updates, eval_every, batch, n_train, val):
                     best_update = update
                     best_params = {key: value.detach().clone() for key, value in params.items()}
             print(f"PILOT {name} seed {seed}: update {update:4d}/{updates} | val {error:.2f} deg")
+        if update % CURVE_INTERVAL == 0 or update in (updates, updates - FLAT_WINDOW):
+            curve_error, gain = evaluate(val, model, params)
+            curve_errors[update] = curve_error
+            log_curve(dict(analysis="EXPLORATORY PILOT", wiring=name, seed=seed, update=update,
+                           split="validation", horizon_steps=TRAIN_HORIZON,
+                           ou_error_deg=curve_error, integration_gain=gain))
+            print(f"EXPLORATORY PILOT {name} seed {seed}: update {update}/{updates} | "
+                  f"80-step OU val error {curve_error:.3f}° | gain {gain:.4f}", flush=True)
     if not np.isfinite(best_error):
         raise RuntimeError(f"PILOT {name} seed {seed}: no finite validation checkpoint")
-    return best_params, best_error, best_update
+    previous_error = curve_errors.get(updates - FLAT_WINDOW)
+    final_error = curve_errors[updates]
+    improvement = None
+    if previous_error is not None and np.isfinite(previous_error) and np.isfinite(final_error):
+        improvement = (previous_error - final_error) / previous_error if previous_error > 0 else (
+            0.0 if final_error == 0 else -np.inf
+        )
+    final_params = {key: value.detach() for key, value in params.items()}
+    return best_params, best_error, best_update, final_params, improvement
 
 
 @torch.no_grad()
@@ -231,11 +258,9 @@ def evaluate(trials, model, params):
     return total_error / len(trials.heading), gain
 
 
-def save_outputs(out_dir, smoke, rows, fits):
-    out_dir.mkdir(parents=True, exist_ok=True)
-    suffix = "_smoke" if smoke else ""
-    csv_path = out_dir / f"integration_pilot{suffix}.csv"
-    params_path = out_dir / f"integration_pilot{suffix}_params.npz"
+def save_outputs(output_stem, smoke, rows, fits):
+    csv_path = output_stem.with_suffix(".csv")
+    params_path = output_stem.with_name(f"{output_stem.name}_params.npz")
     table = pd.DataFrame(rows)
     table.to_csv(csv_path, index=False)
     max_neurons = max(len(fit[2]) for fit in fits)
@@ -261,20 +286,18 @@ def save_outputs(out_dir, smoke, rows, fits):
                "mean_wrapped_error_deg", "integration_gain"]
     print(table[columns].to_string(index=False, float_format=lambda x: f"{x:.4f}"))
     print(f"PILOT saved {csv_path} and {params_path}")
+    summary = table.loc[table["sequence"].eq("ou") & table["horizon_steps"].eq(TRAIN_HORIZON)]
+    columns = ["wiring", "seed", "final_ou_error80_deg", "final_ou_integration_gain",
+               "last_4000_val_ou_improvement", "flat_curve", "meets_pass_rule"]
+    print("\nEXPLORATORY PILOT final 80-step OU test and validation-curve gate")
+    print(summary[columns].to_string(index=False, float_format=lambda x: f"{x:.4f}"))
+    passing = int(summary["meets_pass_rule"].sum())
+    print(f"EXPLORATORY PILOT all fits gain ≥ {GAIN_THRESHOLD:g} and flat curve: "
+          f"{'yes' if passing == len(summary) else 'no'} ({passing}/{len(summary)})")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--smoke", action="store_true", help="Run only fafb seed 0 for 200 updates.")
-    parser.add_argument("--dir", type=Path, default=STUDY_DIR / "networks", help="Network data directory.")
-    parser.add_argument("--out-dir", type=Path, default=STUDY_DIR / "results_v3", help="Output directory.")
-    args = parser.parse_args()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    updates, eval_every, batch, n_train, n_val, n_test = (
-        (200, 50, 32, 200, 100, 100) if args.smoke else (8000, 250, 128, 1000, 500, 2000)
-    )
-    wirings, seeds = (("fafb",), (0,)) if args.smoke else (WIRINGS, SEEDS)
-    print(f"PILOT (exploratory, not confirmatory): {device}, smoke={args.smoke}, {updates} updates per fit")
+def run_fits(wirings, seeds, device, args, settings, log_curve):
+    updates, eval_every, batch, n_train, n_val, n_test = settings
     val = make_trials(n_val, TRAIN_HORIZON, 999, device)
     tests = {}
     for i, horizon in enumerate(TEST_HORIZONS):
@@ -287,26 +310,68 @@ def main():
         model, side, side_source = load_network(args.dir, name, device)
         for seed in seeds:
             start = time.perf_counter()
-            params, val_error, best_update = train_network(
-                name, seed, model, updates, eval_every, batch, n_train, val,
+            params, val_error, best_update, final_params, improvement = train_network(
+                name, seed, model, updates, eval_every, batch, n_train, val, log_curve,
             )
             results = [(horizon, speed, *evaluate(trials, model, params))
                        for (horizon, speed), trials in tests.items()]
+            final_error, final_gain = evaluate(tests[TRAIN_HORIZON, None], model, final_params)
+            flat = improvement < FLAT_THRESHOLD if improvement is not None else None
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
             elapsed = time.perf_counter() - start
             print(f"PILOT {name} seed {seed}: {elapsed:.1f} s train + test; best validation update {best_update}")
             for horizon, speed, error, gain in results:
                 rows.append(dict(
-                    analysis="PILOT", smoke=args.smoke, wiring=name, seed=seed, updates=updates,
+                    analysis="EXPLORATORY PILOT", smoke=args.smoke, wiring=name, seed=seed, updates=updates,
                     pen_side_column=side_source, sequence="ou" if speed is None else "constant",
                     constant_velocity_rad_per_step=speed, horizon_steps=horizon,
                     mean_wrapped_error_deg=error, integration_gain=gain,
                     best_val_error_deg=val_error, best_val_update=best_update, runtime_seconds=elapsed,
+                    final_ou_error80_deg=final_error, final_ou_integration_gain=final_gain,
+                    last_4000_val_ou_improvement=improvement, flat_curve=flat,
+                    meets_pass_rule=bool(flat and np.isfinite(final_gain) and final_gain >= GAIN_THRESHOLD),
                 ))
             saved = {key: value.cpu().numpy() for key, value in params.items()}
             fits.append((name, seed, side, dict(saved, pen_side=side)))
-    save_outputs(args.out_dir, args.smoke, rows, fits)
+    return rows, fits
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--smoke", action="store_true", help="Run only fafb seed 0, with 200 updates by default.")
+    parser.add_argument("--updates", type=int, help="Optimizer updates per fit (default 8000, or 200 in smoke mode).")
+    parser.add_argument("--out", default="pilot", help="Output tag (for example pilot2 writes integration_pilot2.csv).")
+    parser.add_argument("--dir", type=Path, default=STUDY_DIR / "networks", help="Network data directory.")
+    parser.add_argument("--out-dir", type=Path, default=STUDY_DIR / "results_v3", help="Output directory.")
+    args = parser.parse_args()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    default_updates, *settings = (
+        (200, 50, 32, 200, 100, 100) if args.smoke else (8000, 250, 128, 1000, 500, 2000)
+    )
+    updates = default_updates if args.updates is None else args.updates
+    if updates < 1:
+        parser.error("--updates must be positive")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.out):
+        parser.error("--out must be a tag consisting of letters, digits, underscores, or hyphens")
+    wirings, seeds = (("fafb",), (0,)) if args.smoke else (WIRINGS, SEEDS)
+    print(f"PILOT (exploratory, not confirmatory): {device}, smoke={args.smoke}, {updates} updates per fit")
+    suffix = "_smoke" if args.smoke else ""
+    output_stem = args.out_dir / f"integration_{args.out}{suffix}"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    curve_path = output_stem.with_name(f"{output_stem.name}_learning_curve.csv")
+    with curve_path.open("w", newline="") as handle:
+        columns = ["analysis", "wiring", "seed", "update", "split", "horizon_steps", "ou_error_deg", "integration_gain"]
+        writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
+        writer.writeheader()
+
+        def log_curve(row):
+            writer.writerow(row)
+            handle.flush()
+
+        rows, fits = run_fits(wirings, seeds, device, args, (updates, *settings), log_curve)
+    save_outputs(output_stem, args.smoke, rows, fits)
+    print(f"EXPLORATORY PILOT saved learning curve to {curve_path}")
 
 
 if __name__ == "__main__":
