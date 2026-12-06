@@ -1,0 +1,4 @@
+analysis,hypothesis,set,scale,outcome,score,n_events,n_intact,auc,auc_threshold,minimum_events,status,ci_low,ci_high,bootstrap_draws,bootstrap_valid_draws,bootstrap_seed,n_source_flies
+CONFIRMATORY,P3-H1,pooled,all,any_loss,prob_any_loss,4876,13900,0.7648098010516934,0.75,100,PASS,0.7255017694079623,0.8316333072719366,2000,2000,0,4
+CONFIRMATORY,P3-H1,N,all,any_loss,prob_any_loss,2377,9697,0.8103592274612382,0.75,100,DESCRIPTIVE,0.7715721680312264,0.8720159549702304,2000,2000,0,4
+CONFIRMATORY,P3-H1,B,all,any_loss,prob_any_loss,2499,4203,0.6947258084770905,0.75,100,DESCRIPTIVE,0.6488888619396089,0.7542223607246004,2000,2000,0,4

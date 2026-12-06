@@ -1,0 +1,4 @@
+analysis,hypothesis,set,scale,outcome,score,n_events,n_intact,auc,auc_threshold,minimum_events,status
+CONFIRMATORY,P3-H3,pooled,all,any_loss,rho_h3,4876,13900,0.6310569829616208,,,DESCRIPTIVE
+CONFIRMATORY,P3-H3,N,all,any_loss,rho_h3,2377,9697,0.5936802446913894,,,DESCRIPTIVE
+CONFIRMATORY,P3-H3,B,all,any_loss,rho_h3,2499,4203,0.53356560325772,,,DESCRIPTIVE

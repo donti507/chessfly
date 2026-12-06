@@ -1,0 +1,104 @@
+CONFIRMATORY P3 early warning on held-out trained networks
+Pre-run script commit 652bcd34d26d656f0e61c95f6b9eb7e84db23427
+Frozen X2b model commit 82b92d915f0a970d2b8bb702563a25838b5f36e8. K = 10. P3 deposit doi:10.5281/zenodo.24908545.
+Held out refers to X2b predictor development. Earlier mechanism tests used Stage 4d noise-trained networks, and the Addendum B fits had a separate zero-shot transfer evaluation.
+The original source weights drive the five-step cue. The perturbation begins at cue offset. Set N is evaluated without training noise. Set B runs with velocity exactly zero. The own-wiring screen uses the archived Stage 4d result for N and the identical test40 heading stream and horizon for B.
+Endpoint non-finite states count as runaway. Starts already lost through K, controls lost through 200, and deformed or unresolved endpoints are excluded. The counts can overlap.
+H1 intervals are percentile intervals from 2,000 whole-source-fly bootstrap draws with seed 0. The AUC criterion alone determines pass once the required event count and an intact comparison are available. Separate N and B outcomes are descriptive.
+The original H3 score takes the maximum spectral radius over the unperturbed 300-step ring masks, using the perturbed weights as in H3. 0 included networks had non-finite states in that unperturbed ring.
+
+set                      network  own_test40_deg   screen exclusion_reason
+  N            mcns|neuron|0|0.5        8.925108 included
+  N            mcns|neuron|1|0.5        8.295829 included
+  N            mcns|neuron|2|0.5       46.795307 included
+  N   mcns_neuprint|neuron|0|0.5       13.006766 included
+  N   mcns_neuprint|neuron|1|0.5        8.531661 included
+  N   mcns_neuprint|neuron|2|0.5       10.276342 included
+  N       hemibrain|neuron|0|0.5       15.980127 included
+  N       hemibrain|neuron|1|0.5       24.191380 included
+  N       hemibrain|neuron|2|0.5       17.819326 included
+  N            fafb|neuron|0|0.5        8.540022 included
+  N            fafb|neuron|1|0.5        7.037123 included
+  N            fafb|neuron|2|0.5       22.173847 included
+  N fafb_unfiltered|neuron|0|0.5        8.761711 included
+  N fafb_unfiltered|neuron|1|0.5       13.277181 included
+  N fafb_unfiltered|neuron|2|0.5       15.805729 included
+  N    fafb_buhmann|neuron|0|0.5       13.714973 included
+  N    fafb_buhmann|neuron|1|0.5        8.540233 included
+  N    fafb_buhmann|neuron|2|0.5       22.651854 included
+  N            banc|neuron|0|0.5       11.841572 included
+  N            banc|neuron|1|0.5       13.871704 included
+  N            banc|neuron|2|0.5        9.918117 included
+  B                  addB|mcns|0        3.299176 included
+  B                  addB|mcns|1        3.126058 included
+  B             addB|hemibrain|0        4.987403 included
+  B             addB|hemibrain|1        3.729884 included
+  B                  addB|fafb|0        4.465397 included
+  B                  addB|fafb|1        1.991500 included
+  B          addB|fafb_buhmann|0        5.826696 included
+  B          addB|fafb_buhmann|1        2.347801 included
+  B                  addB|banc|0        3.786014 included
+  B                  addB|banc|1        1.638335 included
+
+P3-H1
+   set  n_events  n_intact    auc  ci_low  ci_high  bootstrap_valid_draws      status
+pooled      4876     13900 0.7648  0.7255   0.8316                   2000        PASS
+     N      2377      9697 0.8104  0.7716   0.8720                   2000 DESCRIPTIVE
+     B      2499      4203 0.6947  0.6489   0.7542                   2000 DESCRIPTIVE
+
+P3-H2, type-specific vs intact
+   set scale  outcome  n_events  n_intact    auc      status
+pooled   all  runaway      3014     13900 0.7317        FAIL
+pooled   all collapse      1862     13900 0.6561        FAIL
+pooled  0.02  runaway       483      6000 0.6882        FAIL
+pooled  0.02 collapse       144      6000 0.3262        FAIL
+pooled  0.05  runaway       698      4952 0.7150        FAIL
+pooled  0.05 collapse       413      4952 0.4085        FAIL
+pooled   0.2  runaway      1224      2447 0.7801        FAIL
+pooled   0.2 collapse      1175      2447 0.6012        FAIL
+pooled   1.0  runaway       609       501 0.6942        FAIL
+pooled   1.0 collapse       130       501 0.6525        FAIL
+     N   all  runaway      1466      9697 0.7526 DESCRIPTIVE
+     N   all collapse       911      9697 0.7755 DESCRIPTIVE
+     N  0.02  runaway        97      3994 0.7572 DESCRIPTIVE
+     N  0.02 collapse         4      3994 0.1506 DESCRIPTIVE
+     N  0.05  runaway       253      3513 0.7327 DESCRIPTIVE
+     N  0.05 collapse        21      3513 0.5627 DESCRIPTIVE
+     N   0.2  runaway       646      1758 0.7424 DESCRIPTIVE
+     N   0.2 collapse       805      1758 0.6429 DESCRIPTIVE
+     N   1.0  runaway       470       432 0.7216 DESCRIPTIVE
+     N   1.0 collapse        81       432 0.6307 DESCRIPTIVE
+     B   all  runaway      1548      4203 0.6757 DESCRIPTIVE
+     B   all collapse       951      4203 0.5702 DESCRIPTIVE
+     B  0.02  runaway       386      2006 0.5600 DESCRIPTIVE
+     B  0.02 collapse       140      2006 0.3661 DESCRIPTIVE
+     B  0.05  runaway       445      1439 0.6382 DESCRIPTIVE
+     B  0.05 collapse       392      1439 0.4494 DESCRIPTIVE
+     B   0.2  runaway       578       689 0.8187 DESCRIPTIVE
+     B   0.2 collapse       370       689 0.5302 DESCRIPTIVE
+     B   1.0  runaway       139        69 0.5851 DESCRIPTIVE
+     B   1.0 collapse        49        69 0.7069 DESCRIPTIVE
+
+P3-H3, original H3 score vs any loss
+   set  n_events  n_intact    auc
+pooled      4876     13900 0.6311
+     N      2377      9697 0.5937
+     B      2499      4203 0.5336
+
+Eligibility counts
+   set scale  n_starts  n_already_lost_by_K  n_control_lost200  n_deformed  n_unresolved  n_endpoint_nonfinite  n_eligible  n_intact  n_runaway  n_collapse  n_eligible_endpoint_nonfinite
+pooled   all     47616                14456              15720        6826           335                   597       18776     13900       3014        1862                             14
+pooled  0.02     11904                 1059               3930        1468            85                     0        6627      6000        483         144                              0
+pooled  0.05     11904                 1203               3930        2048            91                     0        6063      4952        698         413                              0
+pooled   0.2     11904                 3072               3930        2172           133                     0        4846      2447       1224        1175                              0
+pooled   1.0     11904                 9122               3930        1138            26                   597        1240       501        609         130                             14
+     N   all     32256                 9672              14832        2702           335                   256       12074      9697       1466         911                              6
+     N  0.02      8064                  870               3708         349            85                     0        4095      3994         97           4                              0
+     N  0.05      8064                  921               3708         754            91                     0        3787      3513        253          21                              0
+     N   0.2      8064                 1866               3708         992           133                     0        3209      1758        646         805                              0
+     N   1.0      8064                 6015               3708         607            26                   256         983       432        470          81                              6
+     B   all     15360                 4784                888        4124             0                   341        6702      4203       1548         951                              8
+     B  0.02      3840                  189                222        1119             0                     0        2532      2006        386         140                              0
+     B  0.05      3840                  282                222        1294             0                     0        2276      1439        445         392                              0
+     B   0.2      3840                 1206                222        1180             0                     0        1637       689        578         370                              0
+     B   1.0      3840                 3107                222         531             0                   341         257        69        139          49                              8
