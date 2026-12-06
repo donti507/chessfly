@@ -10,7 +10,7 @@
 | 6 | Jacobian spectral radius predicts bump loss (H3) | **Not confirmed (narrow)** | AUC 0.675 vs 0.70 needed. Predictive power is about 0.7 in every analysis (0.707 with all starts; 0.64–0.77 in check 1c with the same exclusions). |
 | 7 | The drift predictor ranks failure after refitting (H2) | **Not confirmed** | ρ 0.125. Cause: bump loss dominates at full scale (81%); no wiring measure predicts it. The theory holds where the bump survives (r 0.77). |
 | 8 | Fly compass drift D in darkness | **Supporting measurement (not "first")** | 0.048 rad²/s [0.025, 0.087], from flies standing in darkness as described by Noorman et al. 2024; DANDI cross-check 0.0465 (no-cue blocks at 0/15, Basnak et al. 2025). Overlaps the Kopel 2026 bound (0.043). |
-| 9 | Angular-velocity integration (registered in v2, not run) | **Exploratory; deviation** | Own-wiring training reaches gain 0.93–0.96 but does not saturate within 40k updates; pilot rule failed (5.4% vs 5%). Transfer not tested. |
+| 9 | Angular-velocity integration (registered in v2, not run) | **Confirmatory negative** (Addendum B, doi:10.5281/zenodo.24802162) | Own-wiring training works (gate 9/10, gain up to 0.99). Zero-shot transfer: integration-trained networks hold heading no better than hold-trained ones (HB1 median 0.76°, p 0.378), and transferred turning gain reaches 0.80 in 0/20 pairs, even within one fly. Fragility generalises across tasks. |
 | 10 | A second model type (coarse 32-unit ring) | **Exploratory negative** | Did not form a stable ring (3/6 vs 4/6 rule; |λ1| > 1). |
 
 **Deviations to report:**
@@ -19,4 +19,4 @@
 - Statistical decisions were delegated.
 - Drift check 1 failed.
 - Pilot A was dropped by its rule.
-- B was dropped by its rule, so integration has still not been run as a confirmatory test.
+- B was revised after pilot 3 (decision #23) and run as Addendum B (HB1 failed). Addendum B design issues: non-independent pairs, a training-budget confound (budget-matched comparator not run), and the 10° threshold rationale.
