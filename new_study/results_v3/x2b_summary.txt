@@ -1,0 +1,74 @@
+EXPLORATORY X2b on the 18 H3 development networks
+The original source weights drive the five-step ER cue. The mapped perturbation starts at cue offset, and scores are computed from the resulting first K model steps. Endpoints are regenerated at 200 steps on those same trajectories. The radius uses each start's mask at K, and sign flips are weighted by initial rectified EPG activity. Scales are standardized on the natural log scale for the multinomial.
+Starts with an amplitude excursion outside [0.5, 2] relative to cue offset, or a nonfinite state, by K are excluded. We also exclude controls with an amplitude excursion or nonfinite state through 200 and deformed, diverged or unresolved endpoints. Class labels use the X2 PB profiles and the final amplitude ratio, so pooled loss is collapse or runaway. The exclusion counts can overlap.
+The multinomial uses the current radius, sign-flip score and log(s). Scaling and fitting within each cross-validation fold use only the other three development flies. To pick K, the across-scale any-loss AUCs are averaged equally over the four omitted development flies. The smallest K within 0.02 of the best mean is refit on all eligible development starts.
+
+ K  scale  n_total  n_already_lost_by_K  n_control_lost200  n_other_outcomes  n_eligible  n_eligible_unscored    analysis
+ 5   0.02     6912                    0                126              3213        3671                    0 EXPLORATORY
+ 5   0.05     6912                   55                126              2977        3840                    0 EXPLORATORY
+ 5   0.20     6912                  443                126              2512        3930                    0 EXPLORATORY
+ 5   1.00     6912                 4201                126              1517        1740                    0 EXPLORATORY
+10   0.02     6912                    0                126              3213        3671                    0 EXPLORATORY
+10   0.05     6912                   97                126              2977        3799                    0 EXPLORATORY
+10   0.20     6912                  955                126              2512        3458                    0 EXPLORATORY
+10   1.00     6912                 4823                126              1517        1138                    0 EXPLORATORY
+20   0.02     6912                   17                126              3213        3654                    0 EXPLORATORY
+20   0.05     6912                  159                126              2977        3743                    0 EXPLORATORY
+20   0.20     6912                 1954                126              2512        2513                    0 EXPLORATORY
+20   1.00     6912                 5286                126              1517         696                    0 EXPLORATORY
+
+K selection
+ K  mean_source_fly_auc  delta_from_best  within_tolerance  selected    analysis
+ 5             0.804629         0.058877             False     False EXPLORATORY
+10             0.843729         0.019777              True      True EXPLORATORY
+20             0.863506         0.000000              True     False EXPLORATORY
+
+Per-scale AUCs, pooled over starts
+failure                            collapse  pooled  runaway
+K  scale predictor
+5  0.02  epg_activity_mask_change     0.990   0.396    0.378
+         multinomial_oof              0.990   0.779    0.788
+         rho_current                  0.083   0.776    0.797
+   0.05  epg_activity_mask_change     0.909   0.429    0.385
+         multinomial_oof              0.730   0.814    0.871
+         rho_current                  0.329   0.837    0.884
+   0.20  epg_activity_mask_change     0.661   0.388    0.284
+         multinomial_oof              0.364   0.695    0.930
+         rho_current                  0.348   0.773    0.935
+   1.00  epg_activity_mask_change     0.645   0.347    0.273
+         multinomial_oof              0.373   0.536    0.866
+         rho_current                  0.434   0.752    0.832
+10 0.02  epg_activity_mask_change     0.986   0.394    0.376
+         multinomial_oof              0.987   0.828    0.839
+         rho_current                  0.091   0.811    0.833
+   0.05  epg_activity_mask_change     0.876   0.415    0.382
+         multinomial_oof              0.654   0.842    0.888
+         rho_current                  0.361   0.864    0.901
+   0.20  epg_activity_mask_change     0.630   0.370    0.299
+         multinomial_oof              0.356   0.777    0.936
+         rho_current                  0.414   0.823    0.935
+   1.00  epg_activity_mask_change     0.649   0.325    0.295
+         multinomial_oof              0.364   0.709    0.899
+         rho_current                  0.753   0.901    0.915
+20 0.02  epg_activity_mask_change     0.976   0.386    0.380
+         multinomial_oof              0.984   0.822    0.846
+         rho_current                  0.586   0.856    0.859
+   0.05  epg_activity_mask_change     0.791   0.381    0.362
+         multinomial_oof              0.463   0.852    0.897
+         rho_current                  0.441   0.893    0.913
+   0.20  epg_activity_mask_change     0.675   0.405    0.355
+         multinomial_oof              0.390   0.820    0.919
+         rho_current                  0.506   0.857    0.923
+   1.00  epg_activity_mask_change     0.688   0.203    0.201
+         multinomial_oof              0.176   0.843    0.948
+         rho_current                  0.808   0.961    0.962
+
+Selected K, leave-one-source-fly-out AUCs across scales
+failure                collapse  pooled  runaway
+evaluation_source_fly
+banc                      0.795   0.898    0.933
+fafb                      0.510   0.761    0.935
+hemibrain                   NaN   0.909    0.909
+mcns                      0.998   0.807    0.822
+
+Frozen model uses K = 10, 12066 eligible starts from 18 development networks.

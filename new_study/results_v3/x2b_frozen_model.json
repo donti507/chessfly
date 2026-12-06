@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "analysis": "EXPLORATORY",
+  "purpose": "Development-only X2b model",
+  "K": 10,
+  "feature_order": [
+    "rho_current",
+    "epg_activity_mask_change",
+    "log_scale"
+  ],
+  "classes": [
+    "collapse",
+    "intact",
+    "runaway"
+  ],
+  "coefficients": [
+    [
+      -2.0609447933806826,
+      0.833867221661847,
+      0.2995496797716325
+    ],
+    [
+      -2.642295257480109,
+      0.46644556064891657,
+      -0.7724495815077692
+    ],
+    [
+      4.703240050860783,
+      -1.3003127823107534,
+      0.47289990173615604
+    ]
+  ],
+  "intercept": [
+    -1.053643927148133,
+    1.397627154825307,
+    -0.3439832276771522
+  ],
+  "scaler": {
+    "mean": [
+      0.9947920781435184,
+      0.0422943088880335,
+      -2.5946676331307357
+    ],
+    "scale": [
+      0.037181585280250985,
+      0.08172317306471454,
+      1.221383408567697
+    ]
+  },
+  "probability_link": "softmax",
+  "any_loss_classes": [
+    "collapse",
+    "runaway"
+  ],
+  "score_direction": "Larger score predicts the named failure",
+  "protocol": {
+    "cue_steps": 5,
+    "micro_steps_per_model_step": 2,
+    "perturb_at": "cue_offset",
+    "endpoint_model_step": 200,
+    "scales": [
+      0.02,
+      0.05,
+      0.2,
+      1.0
+    ],
+    "alpha": 0.5,
+    "label_rule": "X2 PB half profile taxonomy and endpoint norm relative to cue offset",
+    "training_eligibility": "No loss by K, intact control through 200, known intact/collapse/runaway endpoint",
+    "mask_feature": "Initial rectified EPG activity fraction in units which changed sign in micro-steps 1 through 2K",
+    "radius_feature": "Spectral radius of the micro-step row Jacobian with perturbed weights and the start's current mask at K",
+    "scale_feature": "Natural log of transplant scale"
+  },
+  "selection": {
+    "metric": "Mean across the four leave-one-source-fly-out, across-scale any-loss AUCs",
+    "tolerance": 0.02,
+    "scores": {
+      "5": 0.8046288169516169,
+      "10": 0.8437286973840848,
+      "20": 0.8635057441929579
+    }
+  },
+  "model": {
+    "solver": "lbfgs",
+    "regularization": "L2",
+    "C": 1.0,
+    "sklearn_version": "1.8.0"
+  },
+  "training_rows": 12066,
+  "development_networks": [
+    "banc|neuron|0|0.0",
+    "banc|neuron|1|0.0",
+    "banc|neuron|2|0.0",
+    "fafb_buhmann|neuron|0|0.0",
+    "fafb_buhmann|neuron|1|0.0",
+    "fafb_buhmann|neuron|2|0.0",
+    "fafb_unfiltered|neuron|0|0.0",
+    "fafb_unfiltered|neuron|1|0.0",
+    "fafb_unfiltered|neuron|2|0.0",
+    "fafb|neuron|0|0.0",
+    "fafb|neuron|1|0.0",
+    "fafb|neuron|2|0.0",
+    "hemibrain|neuron|0|0.0",
+    "hemibrain|neuron|1|0.0",
+    "mcns_neuprint|neuron|0|0.0",
+    "mcns_neuprint|neuron|1|0.0",
+    "mcns|neuron|0|0.0",
+    "mcns|neuron|1|0.0"
+  ],
+  "networks_with_training_rows": [
+    "banc|neuron|0|0.0",
+    "banc|neuron|1|0.0",
+    "banc|neuron|2|0.0",
+    "fafb_buhmann|neuron|0|0.0",
+    "fafb_buhmann|neuron|1|0.0",
+    "fafb_buhmann|neuron|2|0.0",
+    "fafb_unfiltered|neuron|0|0.0",
+    "fafb_unfiltered|neuron|1|0.0",
+    "fafb_unfiltered|neuron|2|0.0",
+    "fafb|neuron|0|0.0",
+    "fafb|neuron|1|0.0",
+    "fafb|neuron|2|0.0",
+    "hemibrain|neuron|0|0.0",
+    "hemibrain|neuron|1|0.0",
+    "mcns_neuprint|neuron|0|0.0",
+    "mcns_neuprint|neuron|1|0.0",
+    "mcns|neuron|0|0.0",
+    "mcns|neuron|1|0.0"
+  ],
+  "training_rows_by_class": {
+    "intact": 6988,
+    "runaway": 4440,
+    "collapse": 638
+  }
+}
