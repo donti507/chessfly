@@ -62,7 +62,7 @@
 |---|---|---|
 | Fix A, depth-matched distances | Detector effect ≈62% of the smallest between-fly difference. BANC is not a sampling artefact. Thresholds were inconsistent in v2 (≥5 vs ≥3). | `code/fixA_depth_matched_distances.py`, `results_v3/fixA_*` |
 | Fix B, dependence-aware statistics | Distance–refit ρ survives (p = 0.02). Fly-level p = 0.0625 is the floor with 4 flies. "Pipeline ≈ fly" CI −43.6° to +29.2°. | `code/fixB_dependence_aware_stats.py`, `fixB_stats.csv` |
-| Fix C, refit protocols | 40-step rescue 92/75/55% (filtering/detector/between fly, noise 0.5) vs v2 92/33/19%; 200-step 67/25/12%. Cold start beats warm start (Liu). | `code/fixC_*.py` (57b1006) |
+| Fix C, refit protocols | 40-step rescue 92/75/55% (filtering/detector/between fly, noise 0.5) vs v2 92/33/19%; 200-step 67/25/12%. Cold restarts help only via validation selection; cold alone is worse than warm (decision #25 corrects #11). | `code/fixC_*.py` (57b1006) |
 | Audit correction | Seed spread above 40° in 11/42 (clean) and 13/42 (noise) pairs, not 30/42 | — |
 | Gap 3, cell-type counts | Scaled by Scheffer 2025 Table 4 shared-region factors (hemibrain 1.34, fafb 1.45, fafb_buhmann 1.26, banc 1.95) | `code/gap3_celltype_counts.py` (14dd327) |
 | Gap 4, fly drift D | 0.048 rad²/s [0.025, 0.087] (Noorman 2024, 10 flies, standing bouts); 0.035 without fly 394; DANDI 000289 cross-check 0.0465 | `code/gap4_*.py` (ec072e9, 93aafed) |
@@ -144,7 +144,7 @@
 
 | Paper | Relevance |
 |---|---|
-| Liu, arXiv:2611.14508 (cites us) | Warm-start bias; supports Fix C |
+| Liu, arXiv:2611.14508 (cites us) | Protocol/warm-start bias concern; our data do not directly confirm it (#25) |
 | Muñoz Arias, arXiv:2611.31644 "The cyborg fly" (cites us, ref. 22) | Embodied extension (optional email) |
 | Biswas et al., bioRxiv 2024.11.01.621596 | Gain compensation; basis for the gain-compensable vs residual split |
 | Scheffer 2025 | Visibility factors (Gap 3) |
