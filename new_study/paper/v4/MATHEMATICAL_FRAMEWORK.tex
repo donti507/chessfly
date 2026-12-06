@@ -1,0 +1,167 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\title{Mathematical framework for drift and bump loss\\ in connectome-constrained rate networks of the fly compass}
+\author{Working document for v4 --- Yad \& Nabila}
+\date{6 December 2026 (draft 1)}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Status.} Every equation below is checked against the implementation (\texttt{drift\_check1*.py}, \texttt{confirm\_h1\_h3.py}). Lemma~\ref{lem:exact} is elementary algebra; what is new is using it as a decomposition of prediction error for continuous-attractor drift. Validation status is in Table~\ref{tab:status}.
+
+\section{Model}
+
+\paragraph{State and update.} The state $h_t\in\mathbb{R}^{1\times N}$ is a \emph{row} vector ($N=409$--$434$ neurons). One simulation step consists of two micro-steps of
+\begin{equation}
+F(h;W,u) = (1-\alpha)\,h + \alpha\big(\phi(h)\,W + u\big),\qquad \alpha=\tfrac12,\quad \phi(x)=\max(x,0)\ \text{elementwise}.
+\label{eq:F}
+\end{equation}
+
+\paragraph{Connectivity.} The weights are
+\begin{equation}
+W = \Gamma\,\kappa\,S\,C,\qquad \Gamma=\mathrm{diag}(e^{\gamma}),\quad S=\mathrm{diag}(s),
+\end{equation}
+where:
+\begin{itemize}
+\item $C\in\mathbb{N}^{N\times N}$ holds synapse counts, with row $i$ the presynaptic neuron;
+\item $s_i=-1$ for $\Delta7$ and ER neurons and $+1$ otherwise;
+\item $\kappa>0$ scales $SC$ to spectral radius $0.9$, and is fixed before training;
+\item $\gamma$ are trainable log-gains. Left multiplication by $\Gamma$ scales the \emph{outgoing} (presynaptic) weights.
+\end{itemize}
+
+\paragraph{Inputs and readout.} The input $u$ is the cue drive to ER neurons for five steps, then a learned bias to PEN neurons (plus angular velocity in the integration task). Heading is decoded as $\hat\theta(h)=\operatorname{atan2}\big(z(h)\big)$, with $z(h)=\phi(h_{\mathrm{EPG}})R+r$, where $R\in\mathbb{R}^{N_{\mathrm{EPG}}\times2}$ and $r\in\mathbb{R}^{1\times2}$. Bump amplitude is the EPG activity norm $a(h)=\|\phi(h_{\mathrm{EPG}})\|$.
+
+\section{Linearisation in row convention}
+
+Let $D(h)=\mathrm{diag}(\mathbf 1[h>0])$. Since $\phi(h+\delta)=\phi(h)+\delta D(h)$ when no sign changes, a small row perturbation propagates as $\delta\mapsto\delta J$, with
+\begin{equation}
+J(h) = (1-\alpha)I + \alpha\,D(h)\,W .
+\label{eq:J}
+\end{equation}
+In column convention the same map is $J^{\top}$. The eigenvalues are the same, but the roles of left and right eigenvectors swap.
+
+\paragraph{Modes and projector.} A row mode $v$ satisfies $vJ=\lambda v$: it is a \emph{left} eigenvector. With $V_s$ the right and $U_s$ the left eigenvectors for the slow set $\Lambda_s=\{\lambda: |\lambda|>0.97\}$, the spectral projector is
+\begin{equation}
+P_s = V_s\,(U_s^{\mathsf H} V_s)^{-1}\,U_s^{\mathsf H},
+\end{equation}
+and a row vector $x$ is projected as $xP_s$. Note that $\|P_s\|_2 \geq 1$, with equality only if the slow subspace is orthogonal to its complement. In general it grows with the ill-conditioning of $V_s$: non-normality, or nearly parallel slow modes.
+
+\section{Linear response of the decoded heading}
+
+Let $h^*$ be a settled ring state at heading $\theta^*$ (not an exact fixed point; see below), $W'=W+\Delta W$, and let the forcing be $f=\phi(h^*)\Delta W$ (a row vector). To first order, one full step (two micro-steps) adds $\alpha f(I+J)$ to the state. The decoded-heading change after $n$ steps is
+\begin{equation}
+\Delta\hat\theta_n \;\approx\; \alpha\, f\,(I+J)\sum_{k=0}^{n-1}(J^2)^k\, P_s\, g,\qquad g=\nabla_h\hat\theta(h^*)\in\mathbb{R}^{N\times1}.
+\label{eq:LR}
+\end{equation}
+The \emph{full linear} prediction omits $P_s$. The implementation uses $P_s(J^2)^k=(J^2)^kP_s$.
+
+\paragraph{Long horizon (follow-the-bump).} The local angular speed $v(\theta^*)=\Delta\hat\theta_5/5$ is computed at every ring state. The 200-step prediction integrates $\dot\theta=v(\theta)$ by unit Euler steps around the ring. Simulated drift is the perturbed minus the unperturbed heading change from the same start. Subtracting the unperturbed change removes the intrinsic drift of the imperfect ring to first order.
+
+\section{Exact error decomposition}
+
+\begin{lemma}[Exact one-micro-step error]\label{lem:exact}
+Let $h$ and $h'$ evolve under $F(\cdot;W,u)$ and $F(\cdot;W',u)$, and let $\delta=h'-h$, $D=D(h)$. Then
+\begin{equation}
+F(h';W')-F(h;W) \;=\; \delta J(h) \;+\; \alpha\,\phi(h)\Delta W \;+\; \underbrace{\alpha\,\delta D\,\Delta W}_{\text{bilinear}} \;+\; \underbrace{\alpha\, e\,W'}_{\text{mask change}},
+\label{eq:exact}
+\end{equation}
+where $e=\phi(h')-\phi(h)-\delta D$ satisfies $e_i=0$ unless $\operatorname{sign}h'_i\neq\operatorname{sign}h_i$, and $|e_i|\leq|\delta_i|$ always.
+\end{lemma}
+\begin{proof}
+$F(h';W')-F(h;W)=(1-\alpha)\delta+\alpha\big[\phi(h')W'-\phi(h)W\big]$. Write $\phi(h')=\phi(h)+\delta D+e$ (this defines $e$). Then
+\[
+\phi(h')W'-\phi(h)W=\phi(h)\Delta W+\delta DW+\delta D\Delta W+eW'.
+\]
+Combining $(1-\alpha)\delta+\alpha\delta DW=\delta J$ gives \eqref{eq:exact}.
+
+For the bound on $e$: if $h_i$ and $h'_i$ have the same sign, then $\phi(h'_i)-\phi(h_i)=D_{ii}\delta_i$, so $e_i=0$. If $h_i>0\geq h'_i$, then $e_i=-h_i-(h'_i-h_i)=-h'_i$, and $|h'_i|\leq|\delta_i|$. If $h_i\leq0<h'_i$, then $D_{ii}=0$ and $e_i=h'_i\leq|\delta_i|$.
+\end{proof}
+
+\begin{corollary}[When linear response can hold]\label{cor:valid}
+Iterating \eqref{eq:exact}, the linear prediction \eqref{eq:LR} is exact up to the accumulated bilinear and mask terms. Per micro-step their size is bounded by
+\[
+\alpha\|\delta\|\,\|D\Delta W\| \quad\text{and}\quad \alpha\|e\|\,\|W'\|,\qquad \|e\|\leq\|\delta|_{\mathcal F}\|,
+\]
+where $\mathcal F$ is the set of units whose sign flips. Two consequences follow:
+\begin{enumerate}
+\item The bilinear term is second order. Its ratio to the linear forcing scales like $\|\delta\|\|\Delta W\|/\|\phi(h)\Delta W\|$, and $\|\delta\|$ grows with the horizon along slow directions.
+\item A sign flip costs at most $|\delta_i|$ \emph{and} at most $|h'_i|$. Flips of units near threshold are therefore cheap. What matters is the activity carried by flipped units, not when the first flip happens.
+\end{enumerate}
+Neither condition involves a fitted parameter.
+\end{corollary}
+
+\begin{remark}[Empirical status]
+X3 confirms both consequences:
+\begin{itemize}
+\item the bilinear-to-linear ratio rises from 0.5\% to 15\% between $s=0.02$ and $s=1$, and correlates with drift-prediction error ($\rho=0.41$ at $s=1$);
+\item the time of the first mask change is uninformative ($|\rho|<0.08$).
+\end{itemize}
+This is exploratory evidence on development networks. The activity-weighted mask term is tested in X2(d).
+\end{remark}
+
+\section{Bump loss inside a fixed activation region}
+
+\begin{proposition}[Runaway needs an unstable region Jacobian]\label{prop:region}
+Suppose that from some step on, the perturbed trajectory keeps a fixed activation mask $D'$. Then its micro-step dynamics are affine, $h\mapsto hJ'+c$, with $J'=(1-\alpha)I+\alpha D'W'$ and constant $c$. Hence:
+\begin{enumerate}
+\item If $\rho(J')<1$, the trajectory converges to the unique fixed point of the affine map, so amplitude cannot run away.
+\item Unbounded growth in that region requires $\rho(J')\geq1$.
+\end{enumerate}
+Leaving the region (a mask change) is the only other way the amplitude can change qualitatively, and in particular the only way it can collapse to zero from a bounded state.
+\end{proposition}
+\begin{proof}
+With the mask fixed, $\phi(h)=hD'$. Substituting into \eqref{eq:F} gives an affine map with linear part $J'$. Affine iterations converge to the fixed point when $\rho(J')<1$, and are unbounded for a generic start component when $\rho(J')>1$.
+\end{proof}
+
+\begin{remark}[Link to H3 and X1]
+The preregistered H3 predictor evaluated $\rho$ for the \emph{perturbed weights at the unperturbed mask} $D(h^*)$, and ranked bump loss in one direction. By Proposition~\ref{prop:region}:
+\begin{itemize}
+\item runaway should relate to $\rho$ at the \emph{perturbed} mask;
+\item collapse arises from mask changes, which $\rho$ does not see.
+\end{itemize}
+X1 found that the radius--failure relation changes direction with scale and failure type, which is consistent with this picture. A one-directional pooled AUC (0.675) mixes the two. Predictors (b) and (d) of X2 test this.
+\end{remark}
+
+\section{What is new and what is known}
+
+\begin{itemize}
+\item \textbf{Known:}
+ \begin{itemize}
+ \item ReLU networks are piecewise affine \cite{tissot};
+ \item continuous attractors are structurally unstable, and perturbations induce drift along them \cite{seung1996,sagodi2024};
+ \item non-normal transient amplification \cite{hennequin2012}.
+ \end{itemize}
+\item \textbf{New in this work:}
+ \begin{itemize}
+ \item the exact three-term error decomposition (Lemma~\ref{lem:exact}) used as a validity diagnostic for attractor-drift prediction under connectome reconstruction differences;
+ \item the observation that the activity carried by flipped units, not the timing of region exits, governs the mask error;
+ \item the split of bump loss into runaway (region-Jacobian instability) and collapse (region exit), with opposite relations to the spectral radius.
+ \end{itemize}
+ The first and third items are framed as ``we are not aware of prior use''.
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\caption{Validation status (see \texttt{MATHEMATICAL\_VALIDATION\_REPORT.md}).}\label{tab:status}
+\begin{tabular}{@{}lll@{}}\toprule
+Item & Check & Status\\\midrule
+Eq.~\eqref{eq:J} Jacobian & finite differences / autograd, 5 ring states & confirmed ($3.2\times10^{-12}$)\\
+Row convention, projector & code reading (\texttt{slow\_projection}) & confirmed\\
+Eq.~\eqref{eq:LR} & reproduces check 1b ($r$ 0.98, slope 1.01 at 20 steps) & confirmed (development)\\
+Lemma~\ref{lem:exact} & algebraic proof; numerical identity to machine precision & proof done; numerical identity confirmed ($9\times10^{-16}$, random networks)\\
+Corollary~\ref{cor:valid}, item 1 & X3 bilinear ratio vs error & supported (exploratory)\\
+Corollary~\ref{cor:valid}, item 2 & X3 first-flip timing null; X2(d) & partly supported; pending\\
+Proposition~\ref{prop:region} & standard affine-map result & proof done; empirical link pending (X2b)\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem[Tissot et al.(2026)]{tissot} Tissot H, Ranft J, Boubenec Y. Neural networks as decision trees: an analytical solution for learning and neural selectivity. arXiv:2610.08228 (2026).
+\bibitem[Seung(1996)]{seung1996} Seung HS. How the brain keeps the eyes still. PNAS 93:13339 (1996).
+\bibitem[S\'agodi et al.(2024)]{sagodi2024} S\'agodi \'A et al. Back to the continuous attractor. NeurIPS 37 (2024).
+\bibitem[Hennequin et al.(2012)]{hennequin2012} Hennequin G, Vogels TP, Gerstner W. Non-normal amplification in random balanced neuronal networks. Phys Rev E 86:011909 (2012).
+\end{thebibliography}
+\end{document}
