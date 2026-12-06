@@ -1,0 +1,3 @@
+pair_type,n_pairs,n_gains_available,n_pairs_gain_ge_0_80,fraction_gain_ge_0_80
+between_fly,18,17,0,0.0
+within_fly,2,2,0,0.0

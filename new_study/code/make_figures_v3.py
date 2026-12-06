@@ -4,14 +4,15 @@ Usage from new_study/:
     python code/make_figures_v3.py [--font-dir /path/to/installed/Arial/fonts]
 
 Only deterministic summaries of saved observations are calculated. The H1,
-H3 and Fix C reference values are checked before any results or figures are
-written. Fig. 1A is reserved for the hand-drawn schematic.
+H3, Fix C and HB1 reference values are checked before any results or figures
+are written. Fig. 1A is a blank panel for the hand-drawn schematic.
 """
 
 import argparse
 import io
 import re
 from contextlib import redirect_stdout
+from itertools import combinations, product
 from pathlib import Path
 
 import matplotlib
@@ -38,6 +39,7 @@ INK, GRAY = "#18232B", "#5A6570"
 COLORS = (BLUE, ORANGE, GREEN, PURPLE)
 MARKERS = ("o", "s", "^", "D")
 FLIES = ("mcns", "hemibrain", "fafb", "banc")
+ADDENDUM_WIRINGS = (*FLIES, "fafb_buhmann")
 VERSIONS = {
     "mcns": "Male CNS", "mcns_neuprint": "MCNS neuPrint", "mcns_v09": "MCNS v0.9",
     "hemibrain": "Hemibrain", "fafb": "FlyWire", "fafb_unfiltered": "FlyWire unfiltered",
@@ -49,6 +51,8 @@ PAIR_LABELS = ("Filtering", "Synapse\ndetector", "Between\nflies")
 REFIT_KEY = ["source", "target", "seed", "level"]
 WARM = ("orig", "long", "restart")
 REQUIRED = {
+    "addB_HB1": "source target d_deg row_type median_d_deg p_one_sided",
+    "addB_HB2": "source target row_type pair_type integration_gain ou80_error_deg ou80_diverged_starts n_pairs n_pairs_gain_ge_0_80",
     "fixA_depth_matched": "source a b dist_mean dist_lo dist_hi",
     "glom_avg_distances": "a b averaged_dist_mean averaged_dist_lo averaged_dist_hi",
     "fixC_L0": "source target seed level protocol val test40 test200",
@@ -162,6 +166,50 @@ def refit_summaries(clean, noisy):
               .agg(n_seed_errors="count", min_error_deg="min", max_error_deg="max").reset_index())
     spread["seed_spread_deg"] = (spread.max_error_deg - spread.min_error_deg).where(spread.n_seed_errors >= 2)
     return rates, spread
+
+
+def addendum_b_summaries(hb1, hb2):
+    pairs = hb1.loc[hb1.row_type.eq("unordered_pair"), ["source", "target", "d_deg"]].copy()
+    expected = {frozenset(pair) for pair in combinations(ADDENDUM_WIRINGS, 2)}
+    observed = {frozenset(pair) for pair in zip(pairs.source, pairs.target)}
+    if len(pairs) != len(expected) or observed != expected or not np.isfinite(pairs.d_deg).all():
+        raise ValueError("HB1 requires a finite saved effect for each of the ten unordered pairs")
+
+    effects = pairs.d_deg.to_numpy()
+    signs = np.asarray(list(product((-1, 1), repeat=len(effects))))
+    # The committed HB1 test uses the mean for its one-sided statistic.
+    p = float(((signs * effects).mean(axis=1) >= effects.mean() - 1e-12).mean())
+    median = float(np.median(effects))
+    if (round(median, 3), round(p, 3)) != (0.759, 0.378):
+        raise ValueError(f"HB1 median d and p are {median:.9f} and {p:.9f}. Expected 0.759 and 0.378.")
+    saved_test = hb1.loc[hb1.row_type.eq("test"), ["median_d_deg", "p_one_sided"]].to_numpy()
+    if saved_test.shape != (1, 2) or not np.allclose(saved_test[0], (median, p), rtol=0, atol=1e-6):
+        raise ValueError("Saved HB1 test values disagree with the summary of the unordered pairs")
+    test = pd.DataFrame([dict(n_unordered_pairs=len(pairs), median_d_deg=median, p_one_sided=p)])
+
+    pairs["pair_type"] = np.where(pairs.source.map(lambda v: BASE.get(v, v)).eq(
+        pairs.target.map(lambda v: BASE.get(v, v))), "within_fly", "between_fly")
+    pairs = pairs.sort_values("d_deg", ascending=False, ignore_index=True)
+
+    columns = ["source", "target", "pair_type", "integration_gain", "ou80_error_deg", "ou80_diverged_starts"]
+    gains = hb2.loc[hb2.row_type.eq("ordered_pair"), columns].copy()
+    ordered_expected = {pair for pair in product(ADDENDUM_WIRINGS, repeat=2) if pair[0] != pair[1]}
+    if len(gains) != len(ordered_expected) or set(zip(gains.source, gains.target)) != ordered_expected:
+        raise ValueError("HB2 requires one saved row for each of the twenty ordered pairs")
+    gains["gain_available"] = np.isfinite(gains.integration_gain)
+    gains["gain_ge_0_80"] = gains.gain_available & gains.integration_gain.ge(0.80)
+    counts = ["n_pairs", "n_pairs_gain_ge_0_80"]
+    strata = gains.groupby("pair_type").agg(
+        n_pairs=("gain_available", "size"), n_gains_available=("gain_available", "sum"),
+        n_pairs_gain_ge_0_80=("gain_ge_0_80", "sum"),
+    )
+    saved = hb2.loc[hb2.row_type.eq("fraction")].set_index("pair_type").sort_index()
+    if (strata.n_pairs.to_dict() != {"between_fly": 18, "within_fly": 2}
+            or list(saved.index) != list(strata.index)
+            or not np.array_equal(strata[counts].to_numpy(), saved[counts].to_numpy())):
+        raise ValueError("Saved HB2 fractions disagree with the ordered-pair rows")
+    strata["fraction_gain_ge_0_80"] = strata.n_pairs_gain_ge_0_80 / strata.n_pairs
+    return pairs, test, gains, strata.reset_index()
 
 
 def set_style(font_dir):
@@ -322,6 +370,47 @@ def fig6(linearity, roc):
     roc_ax.set(xlim=(0, 1), ylim=(0, 1), aspect="equal", xlabel="False-positive rate", ylabel="True-positive rate")
     roc_ax.legend(loc="lower right", frameon=False)
     grid(roc_ax, "both")
+    return fig
+
+
+def fig7(pairs, test, gains, strata):
+    fig, (effect, gain) = panels(1, 2, 4.05, width_ratios=(1.15, 1))
+    stats = test.iloc[0]
+    title(effect, "A", f"HB1 · median d = {stats.median_d_deg:.3f}°, p = {stats.p_one_sided:.3f}")
+    effect.axvline(0, color=GRAY, linewidth=0.8)
+    effect.axvline(10, color=GRAY, linewidth=0.9, linestyle="--")
+    effect.text(10, 0.98, "10° criterion", transform=effect.get_xaxis_transform(),
+                ha="center", va="top", fontsize=8)
+    ypos = np.arange(1, len(pairs) + 1)
+    for pair_type, color, marker in (("between_fly", BLUE, "o"), ("within_fly", ORANGE, "s")):
+        group = pairs.pair_type.eq(pair_type)
+        effect.scatter(pairs.loc[group, "d_deg"], ypos[group], s=26, color=color, marker=marker, zorder=3)
+    effect.set_yticks(ypos, [f"{VERSIONS[a]} / {VERSIONS[b]}" for a, b in zip(pairs.source, pairs.target)])
+    effect_limit = max(45, 10 * np.ceil(pairs.d_deg.abs().max() / 10))
+    effect.set(xlabel="Hold-trained − integration-trained error (°)",
+               ylim=(len(pairs) + 0.65, -0.25), xlim=(-effect_limit, effect_limit),
+               xticks=[-40, -20, 0, 10, 20, 40])
+    grid(effect, "x")
+
+    title(gain, "B", "HB2 · Transferred gain")
+    gain.axvline(0, color=GRAY, linewidth=0.8)
+    labels = []
+    strata = strata.set_index("pair_type")
+    for i, (pair_type, label, color, marker) in enumerate((
+        ("within_fly", "Within fly", ORANGE, "s"), ("between_fly", "Between flies", BLUE, "o"),
+    )):
+        group = gains.loc[gains.pair_type.eq(pair_type) & gains.gain_available]
+        counts = strata.loc[pair_type]
+        labels.append(f"{label}\n{int(counts.n_pairs_gain_ge_0_80)}/{int(counts.n_pairs)} reach 0.80")
+        gain.scatter(group.integration_gain, i + np.linspace(-0.21, 0.21, len(group)),
+                     s=24, color=color, marker=marker)
+    gain.set_yticks(range(len(labels)), labels)
+    limit = max(0.06, np.ceil(gains.loc[gains.gain_available, "integration_gain"].abs().max() * 100 + 1) / 100)
+    gain.set(xlabel="Integration gain (seed average)", xlim=(-limit, limit), ylim=(1.58, -0.53))
+    for row in gains.loc[~gains.gain_available].itertuples():
+        gain.text(0.03, 0.04, f"Gain unavailable · {VERSIONS[row.source]} to {VERSIONS[row.target]}",
+                  transform=gain.transAxes, ha="left", va="bottom", fontsize=8, color=GRAY)
+    grid(gain, "x")
     return fig
 
 
@@ -580,14 +669,18 @@ def main():
     h1 = h1_summary(t["confirm_h1_h3"])
     roc = h3_roc(t["confirm_h1_h3"])
     rates, spread = refit_summaries(t["fixC_L0"], t["fixC_L05"])
-    print("Verified H1 pooled r = 0.842 and slope = 0.892, H3 AUC = 0.675, and Fix C rescue rates at noise 0.5.")
+    pairs, hb1, gains, strata = addendum_b_summaries(t["addB_HB1"], t["addB_HB2"])
+    print("Verified H1 pooled r = 0.842 and slope = 0.892, H3 AUC = 0.675, "
+          "Fix C rescue rates at noise 0.5, and HB1 median d = 0.759° and p = 0.378.")
     set_style(args.font_dir)
     figures = {
+        "Fig1A": plt.figure(figsize=(WIDTH_IN / 2, 2.7)),
         "Fig2": fig2(t["fixA_depth_matched"], t["glom_avg_distances"]),
         "Fig3": fig3(rates),
         "Fig4": fig4(t["mech_test"]),
         "Fig5": fig5(t["drift_check1b"], t["drift_check1c"], h1),
         "Fig6": fig6(t["h2diag_linearity"], roc),
+        "Fig7": fig7(pairs, hb1, gains, strata),
         "S1": fig_s1(spread),
         "S2": fig_s2(t["fixB_stats"]),
         "S3": fig_s3(t["gap3_pathway_ratios"]),
@@ -597,7 +690,10 @@ def main():
         "S7": fig_s7(t["coarse_ring_pilot_fits"], t["coarse_ring_pilot2_fits"], t["coarse_ring_pilot_drift"]),
         "S8": fig_s8(t["integration_pilot"], t["integration_pilot2"], t["integration_pilot3_learning_curve"]),
     }
-    for name, summary in [("h1_by_fly", h1), ("h3_roc", roc), ("fixc_rescue", rates), ("seed_spread", spread)]:
+    for name, summary in [
+        ("h1_by_fly", h1), ("h3_roc", roc), ("fixc_rescue", rates), ("seed_spread", spread),
+        ("addb_hb1_pairs", pairs), ("addb_hb1_test", hb1), ("addb_hb2_pairs", gains), ("addb_hb2_strata", strata),
+    ]:
         summary.to_csv(RESULTS / f"fig_derived_{name}.csv", index=False)
     FIGURES.mkdir(exist_ok=True)
     for name, fig in figures.items():

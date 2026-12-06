@@ -1,0 +1,11 @@
+source,target,d_deg,pair_type
+fafb_buhmann,banc,32.750374,between_fly
+fafb,fafb_buhmann,23.419765,within_fly
+mcns,hemibrain,8.920647,between_fly
+fafb,banc,2.1060638,between_fly
+hemibrain,fafb,0.9009018,between_fly
+hemibrain,fafb_buhmann,0.61652756,between_fly
+mcns,fafb_buhmann,0.02722931,between_fly
+mcns,banc,-0.17329407,between_fly
+mcns,fafb,-0.2898941,between_fly
+hemibrain,banc,-45.10313,between_fly
