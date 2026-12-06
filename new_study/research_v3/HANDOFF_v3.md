@@ -1,6 +1,6 @@
 # Fly compass connectome project: handoff record (v3.1)
 
-**State as of 5 December 2026.** This replaces the 3 December version.
+**State as of 6 December 2026.** Experiments are finished; figures are done; writing comes next.
 
 **Paper:** Yad, M. A. A. and Nabila, N. T. "Reconstruction differences rival individual differences in the fly compass connectome and break trained circuit models." arXiv:2610.29205 (v2). Comilla University.
 
@@ -21,7 +21,7 @@
 | Addendum B (integration transfer) | doi:10.5281/zenodo.24802162 (published 3 Dec 2026; file = `new_study/PREREGISTRATION_V2_ADDENDUM_B.md`, commit `18ef684`) |
 | Statistical plan | `new_study/STATISTICAL_ANALYSIS_PLAN.md` |
 | Claims table (v2 → v3) | `new_study/research_v3/CLAIMS_TABLE.md` (also in the claude.ai project) |
-| Decision log (#1–23) | `new_study/research_v3/RESEARCH_DECISION_LOG.md` (the claude.ai project copy may lag; the repo copy is current) |
+| Decision log (#1–25) | `new_study/research_v3/RESEARCH_DECISION_LOG.md` (the claude.ai project copy may lag; the repo copy is current) |
 | Project docs (claude.ai project "chess going", `research_v3/`) | Audit, novelty matrix, claims table, decision log, this handoff, and NeuroOS reviews (Phase 3 code review, mathematical review, research review and roadmap) |
 | Fix plan / venue plan | https://claude.ai/artifact/QiqZTDGYaZpRkym59pi6GF and https://claude.ai/artifact/MU2wwbmC9xcD5XFFrSxwiG |
 | Compute | Codex Cloud CPU (current runs); user's RTX PC at `E:\projects\chessfly\new_study`; Kaggle |
@@ -129,11 +129,13 @@
   - Pass: p < 0.05 and median d ≥ 10°.
 - **HB2 (descriptive):** transferred integration gain ≥0.8, within-fly vs between-fly.
 
-**Status (5 Dec):**
-- Training is running on 2 Codex Cloud CPU workers (code `a2a9e26`, worker fix `3f95ef7`).
-- The worker stopped once and resumed from its checkpoints; the resume was verified bit-exact.
-- 38% done at the last check. The gate result is expected about **18:30 Sat 5 Dec, Warsaw time**.
-- The runner stops at the gate. **No transfer is run until the gate result is reviewed.**
+**Result (6 Dec): CONFIRMATORY NEGATIVE** (decision #24):
+- **Gate PASSED:** 9/10 fits (`fafb_buhmann` s0 gain 0.842 missed; commit 973b406).
+- **HB1 FAILED:** median d 0.759°, exact one-sided p 0.378. Script eb2dd5a was committed before the run; results 9793646.
+- **HB2:** transferred turning gain ≥0.80 in 0/2 within-fly and 0/18 between-fly pairs. Transferred gain is about 0, so the networks don't turn at all after transfer.
+- 24,284 of 160,000 hold starts diverged (kept at 180°).
+- **Exploratory sensitivity:** p 0.406 (5 source wirings), 0.688 (4 animals).
+- **Meaning:** integration training gives no transfer robustness, and fragility generalises across tasks. The budget-matched comparator was not run (HB1 failed) and is disclosed.
 
 **Design issues to disclose** (from the NeuroOS research review §5.2). The addendum runs as written regardless:
 1. **Non-independent pairs.** The 10 unordered pairs share wirings, and `fafb`/`fafb_buhmann` are the same fly, so the minimum p (1/1024) overstates the evidence. Report an animal-level sensitivity analysis: average within source wiring, or a wiring-level permutation.
@@ -169,11 +171,11 @@ No new compass-circuit connectomes exist (Perplexity check).
   - Analytic ring: = A, failed.
 - **NeuroOS reviews** (project docs; Phase 3 code review, mathematical review 3 Dec at `4acc80a`, research review and roadmap 4 Dec at `31a478b`). Key points are in §8.
 
-**Rating:** about 7.5/10 now. About 8 with clean writing (claims table, linearity figure). About 8.5 if HB1 passes.
+**Rating:** about 8/10 with clean writing. Every main question now has a confirmatory answer, but there is no constructive remedy.
 
 **To do:**
-1. The Addendum B gate (expected 5 Dec). If it passes, run the transfer and HB1/HB2 plus the two disclosure analyses.
-2. Figures. The Codex prompt allows deterministic summaries of saved rows only, checked against H1 r 0.842/slope 0.892, H3 AUC 0.675 and Fix C rescue rates; outputs go to `figures_v3/`. Status pending.
+1. DONE: Addendum B (HB1 failed; see §5).
+2. DONE: figures Fig 2–7 and S1–S8 in `new_study/figures_v3/` (f967be6), all checks matched. Fig 1A schematic still to draw by hand.
 3. Zenodo note about the DRAFT label on the parent deposit (scripts 2bc747d). Add Nazifa as an author on the Addendum B record.
 4. Write v3, then review it.
 5. Contribution statement with Nazifa.
@@ -187,6 +189,7 @@ No new compass-circuit connectomes exist (Perplexity check).
 - Check 1 failure.
 - A dropped by its rule.
 - B revised after pilot 3 (decision #23).
+- Decision #11 "cold beats warm" corrected by #25.
 - The three Addendum B design issues.
 
 ---
