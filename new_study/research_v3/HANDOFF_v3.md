@@ -2,7 +2,9 @@
 
 **State as of 6 December 2026.** Experiments are finished; figures are done; writing comes next.
 
-**Paper:** Yad, M. A. A. and Nabila, N. T. "Reconstruction differences rival individual differences in the fly compass connectome and break trained circuit models." arXiv:2610.29205 (v2). Comilla University.
+**Paper:** Yad, M. A. A. and Nabila, N. T. "Reconstruction differences rival individual differences in the fly compass connectome and break trained circuit models." arXiv:2610.29205 (v2). Affiliations: M.A.A.Y., Wrocław University of Science and Technology (283109@student.pwr.edu.pl); N.T.N., Comilla University. v2 LaTeX source: `new_study/paper/v2_source/`.
+
+**Three preregistrations exist; don't mix up their hypothesis labels:** (1) the original, doi:10.5281/zenodo.23382486 (15 Oct 2026; H1–H5 of v2: transplant ratio, neuron vs cell-type, distance, ring criteria, fly drift); (2) "Preregistration v2", doi:10.5281/zenodo.24757568 (drift theory H1–H3 of v3); (3) Addendum B, doi:10.5281/zenodo.24802162 (HB1/HB2). In the v3 paper, label them P1-H1…H5, P2-H1…H3 and P2-HB1/HB2.
 
 **Goal:** v3 for *PLOS Computational Biology*. Research ends about 24 Jan 2027; submission about 31 Jan 2027. arXiv v3 will replace the same ID.
 
