@@ -1,0 +1,48 @@
+EXPLORATORY X2 bump-loss predictors on the 18 H3 development networks
+The endpoint EPG norm is relative to the ring start. For in-range norms, a shape correlation below 0.7 in either PB half is deformation. We averaged activity within each of the nine glomeruli per side and aligned each side to its own maximum before computing Pearson correlation. All glomeruli are covered. The FlyWire profiles use the 34 of 51 EPGs with archived PB labels transferred from published matches. Peak counts are unused. Undefined shape is reported when neither side establishes deformation.
+The signed score is the archived rho_max with larger values indicating higher predicted failure. The two endpoint stability scores use the fixed perturbed Jacobian at model step 200 for each start. Transient growth uses its largest singular norm over powers 1–50, with a Lanczos solve and direct-SVD spot checks. Endpoint-derived scores require the trajectory and are post-hoc diagnostics.
+The sign-flip score sums initial rectified EPG activity in neurons whose activation mask changed at least once within the first 20 model steps, divided by total initial EPG activity. The per-start X3 bilinear ratio is measured at micro-step 40, using its original denominator. The recreated per-unit medians and valid counts are checked against the saved X3 snapshot.
+Individual AUCs compare each failure type, or the three types pooled, against intact starts, with control-loss, divergence and unresolved shapes excluded. Empty comparisons are unavailable. The multinomial uses the two scores in (a), transient growth and weighted mask change, with L2-regularized logistic regression and training-fold-only standardization. Each fold holds out one of the four development source flies, fits across scales, and reports per-scale and overall AUCs.
+
+classification  collapse  deformed  diverged  intact  runaway
+scale
+0.02                28.0    3161.0       0.0  2958.0    765.0
+0.05               165.0    2882.0       0.0  2379.0   1486.0
+0.20              1106.0    2337.0       0.0  1495.0   1974.0
+1.00              2854.0    1031.0     395.0   338.0   2294.0
+
+Individual AUCs
+failure                           collapse  deformed  pooled  runaway
+scale predictor
+0.02  bilinear_ratio20               0.749     0.586   0.581    0.544
+      epg_activity_mask_change20     0.716     0.469   0.463    0.414
+      max_transient_growth           0.981     0.509   0.562    0.852
+      rho_abs_distance_to_one        0.879     0.535   0.524    0.442
+      rho_max                        0.879     0.523   0.525    0.517
+      rho_perturbed_endpoint         0.008     0.499   0.532    0.755
+0.05  bilinear_ratio20               0.727     0.580   0.586    0.583
+      epg_activity_mask_change20     0.873     0.471   0.450    0.354
+      max_transient_growth           0.835     0.494   0.602    0.825
+      rho_abs_distance_to_one        0.732     0.597   0.592    0.566
+      rho_max                        0.773     0.515   0.577    0.698
+      rho_perturbed_endpoint         0.061     0.446   0.515    0.727
+0.20  bilinear_ratio20               0.584     0.511   0.554    0.593
+      epg_activity_mask_change20     0.802     0.545   0.531    0.363
+      max_transient_growth           0.506     0.521   0.628    0.832
+      rho_abs_distance_to_one        0.680     0.555   0.632    0.705
+      rho_max                        0.336     0.502   0.615    0.914
+      rho_perturbed_endpoint         0.287     0.481   0.578    0.864
+1.00  bilinear_ratio20               0.601     0.478   0.593    0.637
+      epg_activity_mask_change20     0.849     0.464   0.683    0.578
+      max_transient_growth           0.511     0.552   0.640    0.844
+      rho_abs_distance_to_one        0.730     0.578   0.665    0.625
+      rho_max                        0.283     0.453   0.463    0.693
+      rho_perturbed_endpoint         0.224     0.644   0.571    0.973
+
+Multinomial AUCs across scales, each failure versus intact
+failure              collapse  pooled  runaway
+held_out_source_fly
+banc                    0.571   0.923    0.928
+fafb                    0.959   0.725    0.714
+hemibrain                 NaN   0.903    0.880
+mcns                    0.984   0.694    0.598
