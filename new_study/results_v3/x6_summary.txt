@@ -1,0 +1,71 @@
+EXPLORATORY X6 spatial EPG bump shape in standing flies and settled models
+Noorman et al. (2024), doi:10.1038/s41593-024-01766-5. Imaging data doi:10.25378/janelia.26169355.
+The archive contains 32 ellipsoid-body fluorescence wedges. Fly profiles align every usable standing frame by its saved population-vector phase, pool the frames within each fly, and average four 11.25-degree subpositions per sector on a common eight-sector grid. One glomerulus-equivalent is 45 degrees, the spacing between regular EPG glomeruli within a PB half (doi:10.7554/eLife.63225). Fly widths are measured in EB angular space. Standing uses the Gap 4 rotation and forward thresholds and minimum bout duration.
+Models use the 64 cue headings and the established 300-step unperturbed settling protocol. All 18 clean H3 source networks and all 21 noise-0.5 Stage 4d fits are retained. The model observation averages rectified activity within regular EPG glomeruli L1-L8 and R1-R8, retaining EPGt in the simulation. The two PB halves are phase aligned separately with a population vector and averaged. Their relative angular ordering is inferred from wiring. FlyWire profiles use 31 labeled regular EPGs out of 47, with both halves fully covered.
+Baseline is the median of the profile at least 135 degrees from the aligned center. FWHM is the contiguous main-lobe width at half the height above baseline, with linear interpolation at both crossings. Per-unit metrics are measured on the mean phase-aligned profile. Unit ratios use peak divided by baseline in normalized fluorescence (F/F0, recovered from the archived percent dF/F0) or in rectified model activity. The two signals have different physical baselines, so ratio distributions describe each measurement scale. A positive peak over exactly zero baseline yields an infinite ratio. Distribution quantiles below describe finite values and list missing or infinite counts separately. Comparisons are descriptive. Stage 4d fits share source animals.
+
+            group                      metric  n_units  n_finite  n_infinite  n_unavailable  minimum      q1  median      q3    maximum
+      Noorman_fly fwhm_glomerulus_equivalents       10        10           0              0    2.407   2.649   2.799   3.004      3.220
+      Noorman_fly                    fwhm_deg       10        10           0              0  108.311 119.197 125.964 135.165    144.920
+      Noorman_fly      peak_to_baseline_ratio       10        10           0              0    1.361   1.422   1.645   1.824      1.928
+    Stage4d_clean fwhm_glomerulus_equivalents       18        18           0              0    1.563   2.782   3.174   3.886      4.492
+    Stage4d_clean                    fwhm_deg       18        18           0              0   70.319 125.180 142.814 174.871    202.141
+    Stage4d_clean      peak_to_baseline_ratio       18        18           0              0    1.748   2.808   4.006  12.600     20.505
+Stage4d_noise_0.5 fwhm_glomerulus_equivalents       21        20           0              1    1.293   1.605   1.946   2.334      2.949
+Stage4d_noise_0.5                    fwhm_deg       21        20           0              1   58.190  72.216  87.555 105.049    132.712
+Stage4d_noise_0.5      peak_to_baseline_ratio       21        18           2              1    4.339  51.000 299.892 903.134 126989.926
+
+Fly-level results
+ fly_id  n_valid_frames  fwhm_glomerulus_equivalents  fwhm_deg  peak_to_baseline_ratio ratio_status
+    377           30786                        2.993   134.683                   1.403           ok
+    378           26696                        2.830   127.350                   1.765           ok
+    387           34622                        2.687   120.911                   1.640           ok
+    388           32841                        3.007   135.325                   1.361           ok
+    389           19060                        2.532   113.927                   1.844           ok
+    390           27840                        2.636   118.625                   1.844           ok
+    391           14087                        2.768   124.578                   1.650           ok
+    392           10581                        2.407   108.311                   1.928           ok
+    393            9791                        3.092   139.154                   1.480           ok
+    394           23871                        3.220   144.920                   1.369           ok
+
+Model-level results
+                     network  n_finite_endpoints  n_valid_starts  fwhm_glomerulus_equivalents  fwhm_deg  peak_to_baseline_ratio        ratio_status
+           mcns|neuron|0|0.0                  64              64                        2.089    93.985                   3.363                  ok
+           mcns|neuron|1|0.0                  64              64                        2.447   110.094                   1.748                  ok
+  mcns_neuprint|neuron|0|0.0                  64              64                        3.281   147.660                  20.505                  ok
+  mcns_neuprint|neuron|1|0.0                  64              64                        4.302   193.572                   4.432                  ok
+      hemibrain|neuron|0|0.0                  64              64                        4.179   188.055                   3.869                  ok
+      hemibrain|neuron|1|0.0                  64              64                        4.492   202.141                   2.461                  ok
+           fafb|neuron|0|0.0                  64              64                        3.906   175.751                   4.612                  ok
+           fafb|neuron|1|0.0                  64              64                        2.940   132.322                   2.570                  ok
+           fafb|neuron|2|0.0                  64              64                        3.082   138.679                   6.831                  ok
+fafb_unfiltered|neuron|0|0.0                  64              64                        3.990   179.532                  20.208                  ok
+fafb_unfiltered|neuron|1|0.0                  64              64                        3.266   146.949                   2.625                  ok
+fafb_unfiltered|neuron|2|0.0                  64              64                        1.563    70.319                  14.523                  ok
+   fafb_buhmann|neuron|0|0.0                  64              64                        2.729   122.799                   4.144                  ok
+   fafb_buhmann|neuron|1|0.0                  64              64                        2.990   134.531                   1.972                  ok
+   fafb_buhmann|neuron|2|0.0                  64              64                        3.362   151.286                   3.358                  ok
+           banc|neuron|0|0.0                  64              64                        3.827   172.230                   3.401                  ok
+           banc|neuron|1|0.0                  64              64                        3.079   138.562                  18.912                  ok
+           banc|neuron|2|0.0                  64              64                        2.289   103.026                  19.564                  ok
+           mcns|neuron|0|0.5                  64              64                        1.836    82.623                2122.597                  ok
+           mcns|neuron|1|0.5                  64              64                        2.315   104.160                 955.519                  ok
+           mcns|neuron|2|0.5                  64               0                          NaN       NaN                     NaN profile_unavailable
+  mcns_neuprint|neuron|0|0.5                  64              64                        2.331   104.904                     inf       zero_baseline
+  mcns_neuprint|neuron|1|0.5                  64              64                        2.603   117.142              126989.926                  ok
+  mcns_neuprint|neuron|2|0.5                  64              64                        1.916    86.241                     inf       zero_baseline
+      hemibrain|neuron|0|0.5                  64              64                        1.983    89.256                 745.977                  ok
+      hemibrain|neuron|1|0.5                  64              64                        1.982    89.196                  47.216                  ok
+      hemibrain|neuron|2|0.5                  64              64                        1.630    73.357                 589.208                  ok
+           fafb|neuron|0|0.5                  64              64                        1.880    84.589                1414.764                  ok
+           fafb|neuron|1|0.5                  64              64                        1.514    68.116                 248.597                  ok
+           fafb|neuron|2|0.5                  64              64                        1.318    59.330                  13.173                  ok
+fafb_unfiltered|neuron|0|0.5                  64              64                        2.344   105.487                 143.703                  ok
+fafb_unfiltered|neuron|1|0.5                  64              64                        1.867    84.016                  92.008                  ok
+fafb_unfiltered|neuron|2|0.5                  64              64                        1.312    59.039                2035.651                  ok
+   fafb_buhmann|neuron|0|0.5                  64              64                        1.975    88.870                 351.187                  ok
+   fafb_buhmann|neuron|1|0.5                  64              64                        1.529    68.791                  42.947                  ok
+   fafb_buhmann|neuron|2|0.5                  64              64                        1.293    58.190                  62.353                  ok
+           banc|neuron|0|0.5                  64              64                        2.472   111.242                  10.062                  ok
+           banc|neuron|1|0.5                  64              64                        2.949   132.712                   4.339                  ok
+           banc|neuron|2|0.5                  64              64                        2.544   114.490                 452.027                  ok
