@@ -27,6 +27,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter
 
 from confirm_h1_h3 import BASE, PRIMARY_SCALE, auc, report
+from drift_check1 import regression
 
 
 STUDY = Path(__file__).resolve().parents[1]
@@ -50,6 +51,7 @@ PAIR_CLASSES = ("filtering", "synapse detector", "between flies")
 PAIR_LABELS = ("Filtering", "Synapse\ndetector", "Between\nflies")
 REFIT_KEY = ["source", "target", "seed", "level"]
 WARM = ("orig", "long", "restart")
+DRIFT_GROUPS = ["eps", "network", "draw"]
 REQUIRED = {
     "addB_HB1": "source target d_deg row_type median_d_deg p_one_sided",
     "addB_HB2": "source target row_type pair_type integration_gain ou80_error_deg ou80_diverged_starts n_pairs n_pairs_gain_ge_0_80",
@@ -57,9 +59,10 @@ REQUIRED = {
     "glom_avg_distances": "a b averaged_dist_mean averaged_dist_lo averaged_dist_hi",
     "fixC_L0": "source target seed level protocol val test40 test200",
     "fixC_L05": "source target seed level protocol val test40 test200",
+    "fixC_paired": "level category compare n median_gain_deg",
     "mech_test": "level perturb amp_ratio200 err200",
-    "drift_check1b": "full_linear_20 change20_sim bump_lost20 bump_lost20_unperturbed",
-    "drift_check1c": "follow_bump_200 err200_sim bump_lost200 bump_lost200_unperturbed",
+    "drift_check1b": "eps network draw full_linear_20 change20_sim bump_lost20 bump_lost20_unperturbed",
+    "drift_check1c": "eps network draw follow_bump_200 full_linear_200 err200_sim bump_lost200 bump_lost200_unperturbed",
     "confirm_h1_h3": "source_fly scale network target control_lost200 diverged bump_lost200 predicted_change200 observed_change200 rho_max",
     "h2diag_linearity": "scale median_r pct_bump_lost",
     "fixB_stats": "test quantity value p note",
@@ -136,14 +139,15 @@ def refit_pair_class(source, target):
     return "filtering"
 
 
+def best_refit(data, protocols, label):
+    candidates = data.loc[data.protocol.isin(protocols)].dropna(subset=["val"])
+    return candidates.loc[candidates.groupby(REFIT_KEY).val.idxmin()].assign(protocol=label)
+
+
 def refit_summaries(clean, noisy):
     data = pd.concat([clean, noisy], ignore_index=True)
     data["category"] = [refit_pair_class(a, b) for a, b in zip(data.source, data.target)]
-    selected = []
-    for label, protocols in [("best_warm", WARM), ("best_all", (*WARM, "cold"))]:
-        candidates = data.loc[data.protocol.isin(protocols)].dropna(subset=["val"])
-        best = candidates.loc[candidates.groupby(REFIT_KEY).val.idxmin()].copy()
-        selected.append(best.assign(protocol=label))
+    selected = [best_refit(data, WARM, "best_warm"), best_refit(data, (*WARM, "cold"), "best_all")]
     data = pd.concat([data, *selected], ignore_index=True)
     groups = ["level", "category", "protocol"]
     rows = []
@@ -166,6 +170,77 @@ def refit_summaries(clean, noisy):
               .agg(n_seed_errors="count", min_error_deg="min", max_error_deg="max").reset_index())
     spread["seed_spread_deg"] = (spread.max_error_deg - spread.min_error_deg).where(spread.n_seed_errors >= 2)
     return rates, spread
+
+
+def fixc_paired_check(noisy, saved):
+    noisy = noisy.loc[noisy.level.eq(0.5)].copy()
+    noisy["category"] = [refit_pair_class(a, b) for a, b in zip(noisy.source, noisy.target)]
+    key = [*REFIT_KEY, "category"]
+    warm = best_refit(noisy, WARM, "best_warm")
+    cold = noisy.loc[noisy.protocol.eq("cold")]
+    orig = noisy.loc[noisy.protocol.eq("orig")]
+    data = pd.concat([orig, warm, cold], ignore_index=True)
+    wide = data.pivot(index=key, columns="protocol", values=["test40", "test200"])
+    matched_keys = pd.MultiIndex.from_frame(warm[key]).intersection(pd.MultiIndex.from_frame(cold[key]))
+    labels = dict(zip(PAIR_CLASSES, ("2 same fly: filtering", "3 same fly: synapse detector", "4 different flies")))
+    archived = saved.loc[saved.level.eq(0.5)].set_index(["category", "compare"])
+    rows = []
+    for category, group in wide.groupby(level="category"):
+        # The archive compares each method to orig at 40 steps, on finite pairs.
+        for protocol in ("best_warm", "cold"):
+            delta = (group["test40"]["orig"] - group["test40"][protocol]).dropna()
+            check = archived.loc[(labels[category], f"orig - {protocol}")]
+            if len(delta) != check.n or not np.isclose(delta.median(), check.median_gain_deg, rtol=0, atol=1e-8):
+                raise ValueError(f"Fix C paired archive disagrees with L05 for {category}, orig - {protocol}")
+        matched = group.loc[group.index.isin(matched_keys)]
+        for steps in (40, 200):
+            errors = matched[f"test{steps}"]
+            delta = (errors.best_warm - errors.cold).dropna()
+            rows.append(dict(category=category, steps=steps, n_matched=len(errors),
+                             n_warm_rescued=int(errors.best_warm.lt(30).sum()),
+                             n_cold_rescued=int(errors.cold.lt(30).sum()),
+                             n_both_finite=len(delta), median_warm_minus_cold_deg=delta.median()))
+    return pd.DataFrame(rows)
+
+
+def wrapped_drift_rows(data, predicted, observed, lost, also_finite=()):
+    # Each archived network has passed the own-wiring screen in 1b.
+    networks = data.network.str.rsplit("|", n=1).str[-1]
+    if data.network.nunique() != 18 or not networks.eq("0.0").all():
+        raise ValueError("Fig 5 drift panels require the 18 screened clean networks")
+    intact = data.loc[~(data[lost] | data[f"{lost}_unperturbed"])]
+    # Check 1c requires both predictors and the outcome to be finite.
+    finite = np.isfinite(intact[[predicted, observed, *also_finite]]).all(axis=1)
+    selected = intact.loc[finite, [*DRIFT_GROUPS, predicted, observed]].rename(
+        columns={predicted: "predicted_rad", observed: "simulated_rad"}
+    )
+    angles = ["predicted_rad", "simulated_rad"]
+    selected[angles] = np.pi - np.remainder(np.pi - selected[angles], 2 * np.pi)
+    return selected
+
+
+def drift_fits(rows):
+    fits = []
+    for (eps, network, draw), group in rows.groupby(DRIFT_GROUPS):
+        r, slope = regression(group.predicted_rad.to_numpy(), group.simulated_rad.to_numpy())
+        fits.append((eps, network, draw, r, slope))
+    per_network = (pd.DataFrame(fits, columns=[*DRIFT_GROUPS, "r", "slope"])
+                   .groupby(["eps", "network"])[["r", "slope"]].median())
+    return per_network.groupby(level="eps").median().join(rows.groupby("eps").size().rename("n_starts"))
+
+
+def drift_panel_data(short, long):
+    short = wrapped_drift_rows(short.loc[short.eps.eq(0.01)], "full_linear_20", "change20_sim", "bump_lost20")
+    long = wrapped_drift_rows(long, "follow_bump_200", "err200_sim", "bump_lost200", ("full_linear_200",))
+    a, b = drift_fits(short), drift_fits(long)
+    if len(a) != 1 or tuple(a.loc[0.01, ["r", "slope"]].round(2)) != (0.98, 1.01):
+        raise ValueError(f"Fig 5A does not reproduce the archived 1% full-linear fit:\n{a}")
+    expected_eps = [0.0025, 0.005, 0.01, 0.02]
+    spread = b[["r", "slope"]].agg(["min", "max"]).round(2)
+    if list(b.index) != expected_eps or spread.to_numpy().tolist() != [[0.84, 0.89], [0.87, 0.93]]:
+        raise ValueError(f"Fig 5B does not reproduce the archived follow-the-bump fit range:\n{b}")
+    fits = pd.concat([a.assign(panel="A"), b.assign(panel="B")]).reset_index()
+    return short, long, fits
 
 
 def addendum_b_summaries(hb1, hb2):
@@ -282,10 +357,10 @@ def rescue_panel(ax, data, series):
 def fig3(rates):
     fig, axes = panels(1, 3, 3.45, sharey=True)
     data = rates.loc[rates.level.eq(0.5)]
-    title(axes[0], "A", "Best validation refit", True)
+    title(axes[0], "A", "Best warm or cold refit", True)
     rescue_panel(axes[0], data, [("best_all", 40, "40 steps"), ("best_all", 200, "200 steps")])
     for i, steps in enumerate((40, 200), start=1):
-        title(axes[i], "BC"[i - 1], f"{steps} steps", True)
+        title(axes[i], "BC"[i - 1], f"{steps} steps · warm vs cold", True)
         rescue_panel(axes[i], data, [("best_warm", steps, "Best warm"), ("cold", steps, "Cold")])
     axes[0].set_ylabel("Rescued at noise 0.5 (%)\nHeading error < 30°")
     return fig
@@ -316,25 +391,27 @@ def fig4(data):
     return fig
 
 
-def prediction_scatter(ax, data, pred, obs, lost):
-    usable = data.loc[~(data[lost] | data[f"{lost}_unperturbed"]), [pred, obs]]
-    usable = usable.loc[np.isfinite(usable).all(axis=1)]
-    if usable.empty:
-        raise ValueError(f"No finite, bump-intact rows for {pred} versus {obs}")
-    limit = np.ceil(np.abs(usable.to_numpy()).max() * 2) / 2
+def prediction_scatter(ax, data, annotation):
+    limit = np.pi
     ax.plot([-limit, limit], [-limit, limit], linestyle="--", linewidth=0.8, color=GRAY)
-    ax.scatter(usable[pred], usable[obs], s=3, color=BLUE, alpha=0.20, linewidths=0, rasterized=True)
+    ax.scatter(data.predicted_rad, data.simulated_rad, s=3, color=BLUE, alpha=0.20,
+               linewidths=0, rasterized=True)
     ax.set(xlim=(-limit, limit), ylim=(-limit, limit), xlabel="Predicted change (rad)",
            ylabel="Simulated change (rad)", aspect="equal")
+    ax.text(0.04, 0.96, annotation, transform=ax.transAxes, ha="left", va="top", fontsize=8,
+            bbox=dict(facecolor="white", edgecolor="none", alpha=0.92, pad=2))
     grid(ax, "both")
 
 
-def fig5(short, long, h1):
+def fig5(short, long, fits, h1):
     fig, axes = panels(1, 3, 3.1)
     title(axes[0], "A", "20-step linear response", True)
-    prediction_scatter(axes[0], short, "full_linear_20", "change20_sim", "bump_lost20")
+    a = fits.loc[fits.panel.eq("A")].iloc[0]
+    prediction_scatter(axes[0], short, f"1% gain noise\nMedian r = {a.r:.2f}\nMedian slope = {a.slope:.2f}")
     title(axes[1], "B", "200-step drift prediction", True)
-    prediction_scatter(axes[1], long, "follow_bump_200", "err200_sim", "bump_lost200")
+    b = fits.loc[fits.panel.eq("B")]
+    prediction_scatter(axes[1], long, f"0.25–2% gain noise\nMedian r = {b.r.min():.2f}–{b.r.max():.2f}"
+                       f"\nMedian slope = {b.slope.min():.2f}–{b.slope.max():.2f}")
     ax = axes[2]
     title(ax, "C", "H1, real perturbations")
     labels = (*FLIES, "pooled")
@@ -382,15 +459,18 @@ def fig7(pairs, test, gains, strata):
     effect.text(10, 0.98, "10° criterion", transform=effect.get_xaxis_transform(),
                 ha="center", va="top", fontsize=8)
     ypos = np.arange(1, len(pairs) + 1)
-    for pair_type, color, marker in (("between_fly", BLUE, "o"), ("within_fly", ORANGE, "s")):
+    for pair_type, label, color, marker in (("within_fly", "Within fly", ORANGE, "s"),
+                                             ("between_fly", "Between flies", BLUE, "o")):
         group = pairs.pair_type.eq(pair_type)
-        effect.scatter(pairs.loc[group, "d_deg"], ypos[group], s=26, color=color, marker=marker, zorder=3)
+        effect.scatter(pairs.loc[group, "d_deg"], ypos[group], s=26, color=color, marker=marker,
+                       label=label, zorder=3)
     effect.set_yticks(ypos, [f"{VERSIONS[a]} / {VERSIONS[b]}" for a, b in zip(pairs.source, pairs.target)])
     effect_limit = max(45, 10 * np.ceil(pairs.d_deg.abs().max() / 10))
     effect.set(xlabel="Hold-trained − integration-trained error (°)",
                ylim=(len(pairs) + 0.65, -0.25), xlim=(-effect_limit, effect_limit),
                xticks=[-40, -20, 0, 10, 20, 40])
     grid(effect, "x")
+    effect.legend(loc="lower right", frameon=False, handletextpad=0.3)
 
     title(gain, "B", "HB2 · Transferred gain")
     gain.axvline(0, color=GRAY, linewidth=0.8)
@@ -669,6 +749,8 @@ def main():
     h1 = h1_summary(t["confirm_h1_h3"])
     roc = h3_roc(t["confirm_h1_h3"])
     rates, spread = refit_summaries(t["fixC_L0"], t["fixC_L05"])
+    paired = fixc_paired_check(t["fixC_L05"], t["fixC_paired"])
+    short, long, drift = drift_panel_data(t["drift_check1b"], t["drift_check1c"])
     pairs, hb1, gains, strata = addendum_b_summaries(t["addB_HB1"], t["addB_HB2"])
     print("Verified H1 pooled r = 0.842 and slope = 0.892, H3 AUC = 0.675, "
           "Fix C rescue rates at noise 0.5, and HB1 median d = 0.759° and p = 0.378.")
@@ -678,7 +760,7 @@ def main():
         "Fig2": fig2(t["fixA_depth_matched"], t["glom_avg_distances"]),
         "Fig3": fig3(rates),
         "Fig4": fig4(t["mech_test"]),
-        "Fig5": fig5(t["drift_check1b"], t["drift_check1c"], h1),
+        "Fig5": fig5(short, long, drift, h1),
         "Fig6": fig6(t["h2diag_linearity"], roc),
         "Fig7": fig7(pairs, hb1, gains, strata),
         "S1": fig_s1(spread),
@@ -692,6 +774,7 @@ def main():
     }
     for name, summary in [
         ("h1_by_fly", h1), ("h3_roc", roc), ("fixc_rescue", rates), ("seed_spread", spread),
+        ("fixc_paired_check", paired), ("drift_panel_fits", drift),
         ("addb_hb1_pairs", pairs), ("addb_hb1_test", hb1), ("addb_hb2_pairs", gains), ("addb_hb2_strata", strata),
     ]:
         summary.to_csv(RESULTS / f"fig_derived_{name}.csv", index=False)

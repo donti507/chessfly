@@ -1,0 +1,7 @@
+category,steps,n_matched,n_warm_rescued,n_cold_rescued,n_both_finite,median_warm_minus_cold_deg
+between flies,40,100,42,35,99,0.42436999999999614
+between flies,200,100,10,7,96,-0.4944050000000004
+filtering,40,12,11,8,12,-11.576903399999999
+filtering,200,12,8,1,12,-11.946356000000002
+synapse detector,40,12,6,6,12,-7.008930499999999
+synapse detector,200,12,3,0,10,-9.829483499999998
