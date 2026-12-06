@@ -11,6 +11,7 @@
 | 7 | The drift predictor ranks failure after refitting (H2) | **Not confirmed** | ρ 0.125. Cause: bump loss dominates at full scale (81%); no wiring measure predicts it. The theory holds where the bump survives (r 0.77). |
 | 8 | Fly compass drift D in darkness | **Supporting measurement (not "first")** | 0.048 rad²/s [0.025, 0.087], from flies standing in darkness as described by Noorman et al. 2024; DANDI cross-check 0.0465 (no-cue blocks at 0/15, Basnak et al. 2025). Overlaps the Kopel 2026 bound (0.043). |
 | 9 | Angular-velocity integration (registered in v2, not run) | **Confirmatory negative** (Addendum B, doi:10.5281/zenodo.24802162) | Own-wiring training works (gate 9/10, gain up to 0.99). Zero-shot transfer: integration-trained networks hold heading no better than hold-trained ones (HB1 median 0.76°, p 0.378), and transferred turning gain reaches 0.80 in 0/20 pairs, even within one fly. Fragility generalises across tasks. |
+| 11 | (new, P3) An early-warning model (first 10 steps) predicts bump loss in held-out networks | **Confirmed (moderate)** | AUC 0.765 (fly-clustered CI 0.726–0.832) vs 0.631 for the H3 predictor; type-specific prediction (runaway/collapse) not confirmed (0.732, 0.656). |
 | 10 | A second model type (coarse 32-unit ring) | **Exploratory negative** | Did not form a stable ring (3/6 vs 4/6 rule; |λ1| > 1). |
 
 **Deviations to report:**
