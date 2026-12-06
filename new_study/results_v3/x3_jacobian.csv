@@ -1,0 +1,6 @@
+analysis,network,source,start,heading_rad,n_neurons,n_active,n_at_zero,finite_difference_step,max_abs_autograd_error,max_abs_finite_difference_error
+EXPLORATORY,mcns|neuron|0|0.0,mcns,0,-3.043331222388501,434,256,0,0.0001,0.0,2.9132252166164108e-12
+EXPLORATORY,mcns|neuron|0|0.0,mcns,15,-1.813225640149949,434,257,0,0.0001,0.0,2.7355895326763857e-12
+EXPLORATORY,mcns|neuron|0|0.0,mcns,31,0.2915879569998006,434,254,0,0.0001,0.0,2.9913849175500218e-12
+EXPLORATORY,mcns|neuron|0|0.0,mcns,47,1.1716573554361847,434,253,0,0.0001,0.0,3.161915174132446e-12
+EXPLORATORY,mcns|neuron|0|0.0,mcns,63,3.115448641799771,434,255,0,0.0001,0.0,2.7711166694643907e-12

@@ -1,0 +1,44 @@
+EXPLORATORY X3 linear-response diagnostics
+The row Jacobian was compared with the transpose of the autograd Jacobian and with one-sided in-region coordinate differences at five evenly spaced starts of the first archived ring.
+At each micro-step, D is the contemporaneous unperturbed mask. The bilinear numerator is the norm of alpha times (dh * D) @ dW. The denominator is the sum of the norms of dh @ J and the linear forcing alpha * ReLU(h) @ dW. The mask remainder uses the difference between the actual rectified change and dh * D, multiplied by the perturbed weights. The exact identity is checked against the float32 model trajectory.
+Mask exit compares with the initial perturbed mask. Relative mask change compares with the control at the same micro-step. Two micro-steps make one model step. Missing event times are right-censored beyond micro-step 400 and ranked at 401 only for the exploratory correlations.
+Circular error is scored against both the frozen phase prediction and a first-order state response along the moving control. Saved frozen predictions are used at 0.02 and 0.05. The other scales use the identical frozen predictor. Correlations over starts are descriptive.
+
+   analysis           network source  start  heading_rad  n_neurons  n_active  n_at_zero  finite_difference_step  max_abs_autograd_error  max_abs_finite_difference_error
+EXPLORATORY mcns|neuron|0|0.0   mcns      0    -3.043331        434       256          0                  0.0001                     0.0                     2.913225e-12
+EXPLORATORY mcns|neuron|0|0.0   mcns     15    -1.813226        434       257          0                  0.0001                     0.0                     2.735590e-12
+EXPLORATORY mcns|neuron|0|0.0   mcns     31     0.291588        434       254          0                  0.0001                     0.0                     2.991385e-12
+EXPLORATORY mcns|neuron|0|0.0   mcns     47     1.171657        434       253          0                  0.0001                     0.0                     3.161915e-12
+EXPLORATORY mcns|neuron|0|0.0   mcns     63     3.115449        434       255          0                  0.0001                     0.0                     2.771117e-12
+
+ scale      cohort  n_starts  median_mean_bilinear_ratio  median_max_bilinear_ratio  median_first_exit_micro  median_first_relative_change_micro  n_no_observed_exit  median_frozen_error_rad  median_moving_baseline_error_rad    analysis
+  0.02 both_intact      6038                    0.004872                   0.005160                      2.0                                 2.0                 228                 0.202393                          0.229882 EXPLORATORY
+  0.05 both_intact      5213                    0.011788                   0.012382                      1.0                                 1.0                 109                 0.224073                          0.422787 EXPLORATORY
+  0.20 both_intact      3805                    0.041895                   0.043627                      1.0                                 1.0                   0                 0.296381                          0.709329 EXPLORATORY
+  1.00 both_intact      1318                    0.152711                   0.159654                      1.0                                 1.0                   0                 0.540148                          0.582616 EXPLORATORY
+
+ scale      cohort                        predictor                          outcome  n_starts  spearman_rho    analysis
+  0.02 both_intact              mean_bilinear_ratio frozen_linear_response_error_rad      6038      0.084864 EXPLORATORY
+  0.02 both_intact  first_perturbed_mask_exit_micro frozen_linear_response_error_rad      6038     -0.008160 EXPLORATORY
+  0.02 both_intact first_relative_mask_change_micro frozen_linear_response_error_rad      6038     -0.003089 EXPLORATORY
+  0.02 both_intact              mean_bilinear_ratio moving_baseline_linear_error_rad      6038      0.422229 EXPLORATORY
+  0.02 both_intact  first_perturbed_mask_exit_micro moving_baseline_linear_error_rad      6038     -0.275570 EXPLORATORY
+  0.02 both_intact first_relative_mask_change_micro moving_baseline_linear_error_rad      6038     -0.274299 EXPLORATORY
+  0.05 both_intact              mean_bilinear_ratio frozen_linear_response_error_rad      5213     -0.040885 EXPLORATORY
+  0.05 both_intact  first_perturbed_mask_exit_micro frozen_linear_response_error_rad      5213      0.043803 EXPLORATORY
+  0.05 both_intact first_relative_mask_change_micro frozen_linear_response_error_rad      5213      0.045282 EXPLORATORY
+  0.05 both_intact              mean_bilinear_ratio moving_baseline_linear_error_rad      5213      0.455192 EXPLORATORY
+  0.05 both_intact  first_perturbed_mask_exit_micro moving_baseline_linear_error_rad      5213     -0.287853 EXPLORATORY
+  0.05 both_intact first_relative_mask_change_micro moving_baseline_linear_error_rad      5213     -0.288523 EXPLORATORY
+  0.20 both_intact              mean_bilinear_ratio frozen_linear_response_error_rad      3805      0.063209 EXPLORATORY
+  0.20 both_intact  first_perturbed_mask_exit_micro frozen_linear_response_error_rad      3805      0.061992 EXPLORATORY
+  0.20 both_intact first_relative_mask_change_micro frozen_linear_response_error_rad      3805      0.061925 EXPLORATORY
+  0.20 both_intact              mean_bilinear_ratio moving_baseline_linear_error_rad      3805      0.446185 EXPLORATORY
+  0.20 both_intact  first_perturbed_mask_exit_micro moving_baseline_linear_error_rad      3805     -0.171399 EXPLORATORY
+  0.20 both_intact first_relative_mask_change_micro moving_baseline_linear_error_rad      3805     -0.171398 EXPLORATORY
+  1.00 both_intact              mean_bilinear_ratio frozen_linear_response_error_rad      1318      0.409551 EXPLORATORY
+  1.00 both_intact  first_perturbed_mask_exit_micro frozen_linear_response_error_rad      1318     -0.075879 EXPLORATORY
+  1.00 both_intact first_relative_mask_change_micro frozen_linear_response_error_rad      1318     -0.075879 EXPLORATORY
+  1.00 both_intact              mean_bilinear_ratio moving_baseline_linear_error_rad      1318      0.184931 EXPLORATORY
+  1.00 both_intact  first_perturbed_mask_exit_micro moving_baseline_linear_error_rad      1318     -0.055240 EXPLORATORY
+  1.00 both_intact first_relative_mask_change_micro moving_baseline_linear_error_rad      1318     -0.055240 EXPLORATORY

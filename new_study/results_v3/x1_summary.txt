@@ -1,0 +1,23 @@
+EXPLORATORY X1 endpoint bump taxonomy
+EPG norm is the L2 norm of rectified EPG activity divided by its value at the ring start. Endpoint classes use strict amplitude cutoffs of 0.5 and 2, with divergence taking priority. The archived loss flag also counts transient threshold crossings during model steps.
+Shape is Pearson correlation against the final unperturbed profile after aligning each to its own peak. Profiles average EPG activity in 16 equally spaced wiring-inferred angular bins with periodic interpolation over empty bins. Circular peaks require 10% of the profile maximum in prominence. An undefined correlation with an in-range norm is classified as deformed.
+AUCs use the H3 control-loss and observed-divergence exclusions, comparing each failure class separately with intact endpoints. Counts describe all starts. AUCs with an empty class are unavailable.
+
+At s = 0.02, 6120 matched control endpoints already have more than one peak.
+
+classification  collapse  deformed  diverged  intact  runaway
+scale
+0.02                  28      5274         0     845      765
+0.05                 165      4095         0    1166     1486
+0.20                1106      2984         0     848     1974
+1.00                2854      1174       395     195     2294
+
+source_fly  scale         comparison      auc  n_failure  n_intact  n_units    analysis
+    pooled   0.02 collapse_vs_intact 0.791059         27       845       31 EXPLORATORY
+    pooled   0.02  runaway_vs_intact 0.363843        529       845       45 EXPLORATORY
+    pooled   0.05 collapse_vs_intact 0.736939        142      1166       38 EXPLORATORY
+    pooled   0.05  runaway_vs_intact 0.662826       1249      1166       60 EXPLORATORY
+    pooled   0.20 collapse_vs_intact 0.372114        991       848       46 EXPLORATORY
+    pooled   0.20  runaway_vs_intact 0.938307       1808       848       58 EXPLORATORY
+    pooled   1.00 collapse_vs_intact 0.381242       2731       195       53 EXPLORATORY
+    pooled   1.00  runaway_vs_intact 0.787185       2175       195       45 EXPLORATORY

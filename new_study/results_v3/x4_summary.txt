@@ -1,0 +1,42 @@
+EXPLORATORY X4 statistical sensitivity
+Intervals are 95% percentile bootstrap intervals with 2,000 draws and seed 0. H1 and H3 resample whole source flies with all their eligible units or starts; the pooled point estimators are the original unit median and start-level AUC. Intervals based on four source clusters are a sensitivity analysis. Per-fly points are included in the CSV.
+
+question              metric    n  n_clusters  estimate   ci_low  ci_high  valid_bootstraps
+      H1            median_r  104           4  0.842472 0.810204 0.903270            2000.0
+      H1        median_slope  104           4  0.892096 0.888955 0.936148            2000.0
+      H3 spectral_radius_auc 6630           4  0.674866 0.597390 0.754085            2000.0
+
+Fix A pairs and floors were replayed with the original 20 seeded draws and verified against every saved pair-distance summary and replicate floor. The bootstrap resamples joint replicate IDs and takes the smallest between-fly mean excess within each draw. The reference pair shown is the smallest in the point estimate.
+
+                    comparison   reference_pair  estimate   ci_low  ci_high  valid_bootstraps
+           fafb / fafb_buhmann hemibrain / fafb  0.634159 0.525687 0.792635              2000
+fafb_unfiltered / fafb_buhmann hemibrain / fafb  0.625296 0.499984 0.807327              2000
+
+Fix C best validation-selected refit. Rescue means test error <30°. Failed test runs remain in the denominator after validation selection. The CSV includes all protocols.
+
+ noise         category  steps   n  n_rescued  rescued_pct
+   0.0    between flies     40 102         34    33.333333
+   0.0    between flies    200 102          9     8.823529
+   0.0        filtering     40  12          7    58.333333
+   0.0        filtering    200  12          7    58.333333
+   0.0 synapse detector     40  12          6    50.000000
+   0.0 synapse detector    200  12          2    16.666667
+   0.5    between flies     40 101         56    55.445545
+   0.5    between flies    200 101         12    11.881188
+   0.5        filtering     40  12         11    91.666667
+   0.5        filtering    200  12          8    66.666667
+   0.5 synapse detector     40  12          9    75.000000
+   0.5 synapse detector    200  12          3    25.000000
+
+H1 drift fits use bump-intact starts. Survival is shown for all starts and for the H1-eligible subset after control-loss and divergence exclusions.
+
+ scale  n_units_fit  median_r  median_slope  n_starts  n_eligible  n_intact  survival_all  survival_h1_eligible         saved_source
+  0.01          108  0.841634      0.975647      6912        6630      6416      0.935475              0.967722    confirm_h1_h3.csv
+  0.02          104  0.842472      0.892096      6912        6630      6038      0.880064              0.910709    confirm_h1_h3.csv
+  0.05           92  0.827700      0.872911      6912        6630      5213      0.757378              0.786275    confirm_h1_h3.csv
+  0.10           86  0.851908      0.879650      6912        6630      4700      0.685909              0.708899 h2diag_linearity.csv
+  0.20           75  0.883432      0.834780      6912        6630      3805      0.550637              0.573906 h2diag_linearity.csv
+  0.35           58  0.786235      0.698108      6912        6630      2905      0.420284              0.438160 h2diag_linearity.csv
+  0.50           47  0.849917      0.773038      6912        6630      2417      0.349682              0.364555 h2diag_linearity.csv
+  0.75           38  0.809134      0.726067      6912        6418      1787      0.260127              0.278436 h2diag_linearity.csv
+  1.00           27  0.767615      0.731457      6912        6275      1318      0.190683              0.210040 h2diag_linearity.csv

@@ -1,0 +1,111 @@
+question,metric,source_fly,scale,estimate,n,n_clusters,denominator_unit,ci_low,ci_high,valid_bootstraps,n_lost,comparison,reference_pair,numerator,denominator,category,protocol,steps,n_rescued,rescued_pct,noise,median_r,median_slope,n_units_fit,n_starts,n_eligible,n_intact,n_diverged,saved_source,survival_all,survival_h1_eligible,analysis
+H1,median_r,pooled,0.02,0.8424720486872335,104,4.0,source network × target fits,0.8102037574351102,0.9032696807043831,2000.0,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_slope,pooled,0.02,0.892096076861875,104,4.0,source network × target fits,0.8889553331529674,0.9361483927360199,2000.0,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_r,banc,0.02,0.9210816924836114,18,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_slope,banc,0.02,0.9052423613110145,18,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_r,fafb,0.02,0.8274746207170909,54,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_slope,fafb,0.02,0.8889553331529674,54,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_r,hemibrain,0.02,0.7748543972207296,10,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_slope,hemibrain,0.02,0.8992693842375087,10,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_r,mcns,0.02,0.8229506511175994,22,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H1,median_slope,mcns,0.02,0.9361483927360199,22,1.0,source network × target fits,,,,,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H3,spectral_radius_auc,pooled,0.05,0.6748661569029492,6630,4.0,eligible starts,0.5973903743315508,0.7540854736922308,2000.0,1417.0,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H3,spectral_radius_auc,banc,0.05,0.8208848104517227,1152,1.0,eligible starts,,,,211.0,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H3,spectral_radius_auc,fafb,0.05,0.7154629307758609,3174,1.0,eligible starts,,,,563.0,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H3,spectral_radius_auc,hemibrain,0.05,0.6274379164142944,768,1.0,eligible starts,,,,260.0,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+H3,spectral_radius_auc,mcns,0.05,0.5838407695669601,1536,1.0,eligible starts,,,,383.0,,,,,,,,,,,,,,,,,,,,,EXPLORATORY
+Fix A,detector_to_min_between_fly_excess,,,0.6341586826572555,20,,paired thinnings,0.5256866173403769,0.7926354895835811,2000.0,,fafb / fafb_buhmann,hemibrain / fafb,0.028485102517129178,0.04491794135463183,,,,,,,,,,,,,,,,,EXPLORATORY
+Fix A,detector_to_min_between_fly_excess,,,0.6252956507008851,20,,paired thinnings,0.49998410874732147,0.8073266954378838,2000.0,,fafb_unfiltered / fafb_buhmann,hemibrain / fafb,0.028086993367488704,0.04491794135463183,,,,,,,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.33333333333333337,102,,runs included by protocol,,,,,,,34.0,102.0,between flies,best_all,40.0,34.0,33.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08823529411764706,102,,runs included by protocol,,,,,,,9.0,102.0,between flies,best_all,200.0,9.0,8.823529411764707,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.14285714285714288,98,,runs included by protocol,,,,,,,14.0,98.0,between flies,best_warm,40.0,14.0,14.285714285714286,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.05102040816326531,98,,runs included by protocol,,,,,,,5.0,98.0,between flies,best_warm,200.0,5.0,5.1020408163265305,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.23529411764705885,102,,runs included by protocol,,,,,,,24.0,102.0,between flies,cold,40.0,24.0,23.529411764705884,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.04901960784313726,102,,runs included by protocol,,,,,,,5.0,102.0,between flies,cold,200.0,5.0,4.901960784313726,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0784313725490196,102,,runs included by protocol,,,,,,,8.0,102.0,between flies,long,40.0,8.0,7.8431372549019605,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0196078431372549,102,,runs included by protocol,,,,,,,2.0,102.0,between flies,long,200.0,2.0,1.9607843137254901,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0392156862745098,102,,runs included by protocol,,,,,,,4.0,102.0,between flies,orig,40.0,4.0,3.9215686274509802,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0196078431372549,102,,runs included by protocol,,,,,,,2.0,102.0,between flies,orig,200.0,2.0,1.9607843137254901,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.1372549019607843,102,,runs included by protocol,,,,,,,14.0,102.0,between flies,restart,40.0,14.0,13.72549019607843,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.04901960784313726,102,,runs included by protocol,,,,,,,5.0,102.0,between flies,restart,200.0,5.0,4.901960784313726,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,102,,runs included by protocol,,,,,,,0.0,102.0,between flies,zeroshot,40.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,102,,runs included by protocol,,,,,,,0.0,102.0,between flies,zeroshot,200.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,best_all,40.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,best_all,200.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,best_warm,40.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,best_warm,200.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.33333333333333337,12,,runs included by protocol,,,,,,,4.0,12.0,filtering,cold,40.0,4.0,33.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.16666666666666669,12,,runs included by protocol,,,,,,,2.0,12.0,filtering,cold,200.0,2.0,16.666666666666668,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,long,40.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,long,200.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,filtering,orig,40.0,6.0,50.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,filtering,orig,200.0,3.0,25.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5833333333333334,12,,runs included by protocol,,,,,,,7.0,12.0,filtering,restart,40.0,7.0,58.333333333333336,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,filtering,restart,200.0,6.0,50.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,filtering,zeroshot,40.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,filtering,zeroshot,200.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,synapse detector,best_all,40.0,6.0,50.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.16666666666666669,12,,runs included by protocol,,,,,,,2.0,12.0,synapse detector,best_all,200.0,2.0,16.666666666666668,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,best_warm,40.0,3.0,25.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,synapse detector,best_warm,200.0,1.0,8.333333333333334,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,cold,40.0,3.0,25.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,synapse detector,cold,200.0,1.0,8.333333333333334,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.16666666666666669,12,,runs included by protocol,,,,,,,2.0,12.0,synapse detector,long,40.0,2.0,16.666666666666668,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,synapse detector,long,200.0,1.0,8.333333333333334,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.16666666666666669,12,,runs included by protocol,,,,,,,2.0,12.0,synapse detector,orig,40.0,2.0,16.666666666666668,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,orig,200.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,restart,40.0,3.0,25.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,synapse detector,restart,200.0,1.0,8.333333333333334,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,zeroshot,40.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,zeroshot,200.0,0.0,0.0,0.0,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5544554455445545,101,,runs included by protocol,,,,,,,56.0,101.0,between flies,best_all,40.0,56.0,55.445544554455445,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.1188118811881188,101,,runs included by protocol,,,,,,,12.0,101.0,between flies,best_all,200.0,12.0,11.881188118811881,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.42,100,,runs included by protocol,,,,,,,42.0,100.0,between flies,best_warm,40.0,42.0,42.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.1,100,,runs included by protocol,,,,,,,10.0,100.0,between flies,best_warm,200.0,10.0,10.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.3431372549019608,102,,runs included by protocol,,,,,,,35.0,102.0,between flies,cold,40.0,35.0,34.31372549019608,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.06862745098039215,102,,runs included by protocol,,,,,,,7.0,102.0,between flies,cold,200.0,7.0,6.862745098039215,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.28431372549019607,102,,runs included by protocol,,,,,,,29.0,102.0,between flies,long,40.0,29.0,28.431372549019606,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.04901960784313726,102,,runs included by protocol,,,,,,,5.0,102.0,between flies,long,200.0,5.0,4.901960784313726,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.18627450980392157,102,,runs included by protocol,,,,,,,19.0,102.0,between flies,orig,40.0,19.0,18.627450980392158,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0392156862745098,102,,runs included by protocol,,,,,,,4.0,102.0,between flies,orig,200.0,4.0,3.9215686274509802,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.4019607843137255,102,,runs included by protocol,,,,,,,41.0,102.0,between flies,restart,40.0,41.0,40.19607843137255,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.09803921568627452,102,,runs included by protocol,,,,,,,10.0,102.0,between flies,restart,200.0,10.0,9.803921568627452,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,102,,runs included by protocol,,,,,,,0.0,102.0,between flies,zeroshot,40.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,102,,runs included by protocol,,,,,,,0.0,102.0,between flies,zeroshot,200.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.9166666666666667,12,,runs included by protocol,,,,,,,11.0,12.0,filtering,best_all,40.0,11.0,91.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.6666666666666667,12,,runs included by protocol,,,,,,,8.0,12.0,filtering,best_all,200.0,8.0,66.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.9166666666666667,12,,runs included by protocol,,,,,,,11.0,12.0,filtering,best_warm,40.0,11.0,91.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.6666666666666667,12,,runs included by protocol,,,,,,,8.0,12.0,filtering,best_warm,200.0,8.0,66.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.6666666666666667,12,,runs included by protocol,,,,,,,8.0,12.0,filtering,cold,40.0,8.0,66.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,filtering,cold,200.0,1.0,8.333333333333334,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.9166666666666667,12,,runs included by protocol,,,,,,,11.0,12.0,filtering,long,40.0,11.0,91.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.75,12,,runs included by protocol,,,,,,,9.0,12.0,filtering,long,200.0,9.0,75.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.9166666666666667,12,,runs included by protocol,,,,,,,11.0,12.0,filtering,orig,40.0,11.0,91.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.6666666666666667,12,,runs included by protocol,,,,,,,8.0,12.0,filtering,orig,200.0,8.0,66.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.9166666666666667,12,,runs included by protocol,,,,,,,11.0,12.0,filtering,restart,40.0,11.0,91.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.6666666666666667,12,,runs included by protocol,,,,,,,8.0,12.0,filtering,restart,200.0,8.0,66.66666666666667,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.41666666666666663,12,,runs included by protocol,,,,,,,5.0,12.0,filtering,zeroshot,40.0,5.0,41.666666666666664,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,filtering,zeroshot,200.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.75,12,,runs included by protocol,,,,,,,9.0,12.0,synapse detector,best_all,40.0,9.0,75.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,best_all,200.0,3.0,25.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,synapse detector,best_warm,40.0,6.0,50.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,best_warm,200.0,3.0,25.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,synapse detector,cold,40.0,6.0,50.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,cold,200.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.41666666666666663,12,,runs included by protocol,,,,,,,5.0,12.0,synapse detector,long,40.0,5.0,41.666666666666664,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.16666666666666669,12,,runs included by protocol,,,,,,,2.0,12.0,synapse detector,long,200.0,2.0,16.666666666666668,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.33333333333333337,12,,runs included by protocol,,,,,,,4.0,12.0,synapse detector,orig,40.0,4.0,33.333333333333336,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.08333333333333334,12,,runs included by protocol,,,,,,,1.0,12.0,synapse detector,orig,200.0,1.0,8.333333333333334,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.5,12,,runs included by protocol,,,,,,,6.0,12.0,synapse detector,restart,40.0,6.0,50.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.25,12,,runs included by protocol,,,,,,,3.0,12.0,synapse detector,restart,200.0,3.0,25.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,zeroshot,40.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+Fix C,rescue_rate,,,0.0,12,,runs included by protocol,,,,,,,0.0,12.0,synapse detector,zeroshot,200.0,0.0,0.0,0.5,,,,,,,,,,,EXPLORATORY
+survivorship,survival_h1_eligible,,0.01,0.9677224736048265,6630,,eligible starts,,,,446.0,,,,,,,,,,,0.8416339884056652,0.9756472290455422,108.0,6912.0,6630.0,6416.0,0.0,confirm_h1_h3.csv,0.9354745370370371,0.9677224736048265,EXPLORATORY
+survivorship,survival_h1_eligible,,0.02,0.910708898944193,6630,,eligible starts,,,,829.0,,,,,,,,,,,0.8424720486872335,0.892096076861875,104.0,6912.0,6630.0,6038.0,0.0,confirm_h1_h3.csv,0.8800636574074074,0.910708898944193,EXPLORATORY
+survivorship,survival_h1_eligible,,0.05,0.7862745098039216,6630,,eligible starts,,,,1677.0,,,,,,,,,,,0.8276999440774216,0.8729107390138173,92.0,6912.0,6630.0,5213.0,0.0,confirm_h1_h3.csv,0.7573784722222222,0.7862745098039216,EXPLORATORY
+survivorship,survival_h1_eligible,,0.1,0.7088989441930619,6630,,eligible starts,,,,2171.0,,,,,,,,,,,0.8519081526200853,0.8796499424517994,86.0,6912.0,6630.0,4700.0,0.0,h2diag_linearity.csv,0.6859085648148148,0.7088989441930619,EXPLORATORY
+survivorship,survival_h1_eligible,,0.2,0.5739064856711915,6630,,eligible starts,,,,3106.0,,,,,,,,,,,0.8834315948968033,0.8347797695816698,75.0,6912.0,6630.0,3805.0,0.0,h2diag_linearity.csv,0.5506365740740741,0.5739064856711915,EXPLORATORY
+survivorship,survival_h1_eligible,,0.35,0.4381598793363499,6630,,eligible starts,,,,4007.0,,,,,,,,,,,0.7862346232814295,0.6981081927123489,58.0,6912.0,6630.0,2905.0,0.0,h2diag_linearity.csv,0.4202835648148148,0.4381598793363499,EXPLORATORY
+survivorship,survival_h1_eligible,,0.5,0.3645550527903469,6630,,eligible starts,,,,4495.0,,,,,,,,,,,0.8499171539619589,0.7730378215925493,47.0,6912.0,6630.0,2417.0,0.0,h2diag_linearity.csv,0.34968171296296297,0.3645550527903469,EXPLORATORY
+survivorship,survival_h1_eligible,,0.75,0.27843564973511997,6418,,eligible starts,,,,5114.0,,,,,,,,,,,0.809133530192411,0.7260670947068326,38.0,6912.0,6418.0,1787.0,236.0,h2diag_linearity.csv,0.2601273148148148,0.27843564973511997,EXPLORATORY
+survivorship,survival_h1_eligible,,1.0,0.2100398406374502,6275,,eligible starts,,,,5594.0,,,,,,,,,,,0.7676152738444055,0.7314565628586553,27.0,6912.0,6275.0,1318.0,395.0,h2diag_linearity.csv,0.19068287037037038,0.2100398406374502,EXPLORATORY
