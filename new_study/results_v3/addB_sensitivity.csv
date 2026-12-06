@@ -1,0 +1,12 @@
+analysis,row_type,unit,d_deg,n_units,n_sign_patterns,mean_d_deg,median_d_deg,p_one_sided,status
+source_wiring,unit,banc,-9.911962509155273,,,,,,EXPLORATORY
+source_wiring,unit,fafb,0.5351753234863281,,,,,,EXPLORATORY
+source_wiring,unit,fafb_buhmann,27.871837615966797,,,,,,EXPLORATORY
+source_wiring,unit,hemibrain,-10.455228805541992,,,,,,EXPLORATORY
+source_wiring,unit,mcns,3.5477733612060547,,,,,,EXPLORATORY
+source_wiring,test,,,5.0,32.0,2.3175189971923826,0.5351753234863281,0.40625,EXPLORATORY
+merged_source_animal,unit,banc,-13.872437477111816,,,,,,EXPLORATORY
+merged_source_animal,unit,fafb,11.131420135498047,,,,,,EXPLORATORY
+merged_source_animal,unit,hemibrain,-14.428653717041016,,,,,,EXPLORATORY
+merged_source_animal,unit,mcns,4.969553470611572,,,,,,EXPLORATORY
+merged_source_animal,test,,,4.0,16.0,-3.0500293970108032,-4.451441764831543,0.6875,EXPLORATORY

@@ -1,0 +1,15 @@
+CONFIRMATORY Addendum B transfer
+Script commit eb2dd5adfd78b47d6a4b1f82fe37e84168bbd772
+Training noise 0.0 for both Addendum B and the matched Stage 4d fits.
+Own-wiring gate PASS (9/10 qualified; all 10 transferred).
+HB1 used 2000 Fix C headings per fit and target, scoring the endpoint 200 steps after cue offset. Seed errors were averaged within each heading.
+HB1 FAIL. Median d = 0.759 deg, mean d = 2.318 deg, one-sided exact p = 0.377929688 over 10 unordered pairs; required p < 0.05 and median d ≥ 10 deg.
+HB1 retained 24284/160000 divergent starts with error set to 180 deg.
+HB2 descriptive (gain ≥ 0.80; fraction of ordered pairs after averaging the two seeds).
+  between_fly: 0/18 (0.0%).
+  within_fly: 0/2 (0.0%).
+HB2 divergent OU starts: 2000.
+EXPLORATORY source-level sensitivity
+The merged analysis averages detector variants within each directed cross-animal contrast.
+  source_wiring: 5 units, mean d = 2.318 deg, median d = 0.535 deg, exact one-sided p = 0.406250.
+  merged_source_animal: 4 units, mean d = -3.050 deg, median d = -4.451 deg, exact one-sided p = 0.687500.
