@@ -1,0 +1,49 @@
+EXPLORATORY X7 outcome-rule checks
+The s=0 controls use identical source weights in both branches. One null trajectory is recorded per network and start because the target makes no difference. X2 starts at the old settled ring. X2b and P3 start at cue offset. The frozen X2 and P3 rules compare endpoint amplitude to that branch's initial amplitude and compare PB shape to the matched control endpoint. Thus a zero-scale amplitude classification can reflect an intrinsic amplitude change. P3 classifies late non-finite endpoints as runaway. The X2 and X2b pipelines keep divergence separate.
+The shape table includes each PB half and their minimum when both are finite, by source fly and wiring. The s=0.02 rows come from the corresponding saved X2, X2b or P3 run and include all target wirings. FlyWire left and right profiles cover all 18 PB glomeruli using 34 of 51 labeled EPGs.
+The AUC sensitivity uses saved frozen P3 probabilities. Every policy excludes early loss, lost controls and unresolved endpoints. Only deformed endpoints change labels or eligibility. The registered row reproduces the archived P3 result. Step-10 loss fractions use all starts, including starts later ineligible because their control lost the bump or their shape was unresolved.
+
+Zero perturbation, percent of all starts
+outcome                         any_loss  collapse  deformed  diverged  intact  runaway  shape_unavailable
+pipeline       cohort n_starts
+P3_cue_offset  B      640          3.438     0.312       0.0       0.0  96.562    3.125                0.0
+               N      1344        45.833     0.074       0.0       0.0  54.167   45.759                0.0
+X2_settled     dev    1152         4.080     0.000       0.0       0.0  95.920    4.080                0.0
+X2b_cue_offset dev    1152         1.823     0.000       0.0       0.0  98.177    1.823                0.0
+
+Zero perturbation, percent of control-intact starts
+outcome                         any_loss  collapse  deformed  diverged  intact  runaway  shape_unavailable
+pipeline       cohort n_starts
+P3_cue_offset  B      603            0.0       0.0       0.0       0.0   100.0      0.0                0.0
+               N      726            0.0       0.0       0.0       0.0   100.0      0.0                0.0
+X2_settled     dev    1105           0.0       0.0       0.0       0.0   100.0      0.0                0.0
+X2b_cue_offset dev    1131           0.0       0.0       0.0       0.0   100.0      0.0                0.0
+
+FlyWire, minimum of the two shape correlations
+      pipeline cohort  scale  n_finite  n_undefined     p05  median    p95  fraction_below_0_70
+ P3_cue_offset      B   0.00       256            0  1.0000  1.0000 1.0000               0.0000
+ P3_cue_offset      B   0.02      1536            0  0.2581  0.8084 0.9955               0.4277
+ P3_cue_offset      N   0.00       576            0  1.0000  1.0000 1.0000               0.0000
+ P3_cue_offset      N   0.02      3456            0  0.6373  0.9998 1.0000               0.0741
+    X2_settled    dev   0.00       576            0  1.0000  1.0000 1.0000               0.0000
+    X2_settled    dev   0.02      3456            0 -0.0120  0.6689 0.9988               0.5304
+X2b_cue_offset    dev   0.00       576            0  1.0000  1.0000 1.0000               0.0000
+X2b_cue_offset    dev   0.02      3456            0 -0.0322  0.6366 0.9921               0.5463
+
+P3-H1 pooled sensitivity AUC
+policy  deformed_as_intact  deformed_as_loss  registered_excluded
+scale
+all                 0.7238            0.7148               0.7648
+0.02                0.6721            0.6552               0.6932
+0.05                0.6641            0.6632               0.6971
+0.2                 0.6690            0.6868               0.7219
+1.0                 0.6713            0.6233               0.7157
+
+Starts lost by step 10, percent of all starts
+cohort          B          N        dev     pooled
+scale
+0.00        4.375  11.681548        0.0   9.324597
+0.02     4.921875   10.78869        0.0   8.896169
+0.05      7.34375  11.421131   1.403356  10.105847
+0.20     31.40625  23.139881  13.816551  25.806452
+1.00    80.911458  74.590774  69.777199  76.629704
