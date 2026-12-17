@@ -37,25 +37,25 @@
 \maketitle
 
 \begin{abstract}
-\noindent Connectome-constrained network models are built from one reconstruction of one animal, yet the same circuit now exists in several reconstructions. We studied the \emph{Drosophila} head-direction circuit in nine versions, four flies and five same-fly variants that differ only in filtering, proofreading or synapse detection, and asked what reconstruction differences do to models trained on them. After matching sampling depth, a change of synapse detector within one fly moved the wiring 63\% (95\% CI 53--79\%) of the way to the closest pair of flies. Rate networks trained on each wiring formed near-continuous ring attractors that failed under such differences in two ways: the stored heading drifted, or the activity bump was lost. Because the networks are piecewise linear, the error of linear-response theory decomposes exactly into a bilinear term and a term bounded by the activity of neurons that cross threshold. A preregistered linear-response prediction of drift matched simulated drift caused by real reconstruction differences in three of four flies (median $r = 0.84$, fly-clustered 95\% CI 0.81--0.90; slope 0.89) when the bump survived. At the full size of real differences, however, most starts lost the bump, usually within ten steps. Bump loss comprised runaway and collapse, which related to Jacobian stability in opposite directions, so a single spectral criterion failed (preregistered AUC 0.68). A frozen early-warning model using the first ten steps predicted bump loss in 31 held-out networks (preregistered AUC 0.77; about 0.70 at fixed perturbation size) but not its type. Refitting cell-type gains restored heading over 40 but not 200 steps, and training on angular-velocity integration did not improve transfer (preregistered). Connectome-constrained models should state their reconstruction, be tested on a second reconstruction of the same circuit, and be checked for bump loss as well as drift.
+\noindent Connectome-constrained network models are derived from one reconstruction of one animal, but the same circuit now exists in several reconstructions. We examined nine versions of the \emph{Drosophila} head-direction circuit, four of which had been constructed in separate flies and five of which varied only in their filtering, proofreading or synapse detection. We asked what the differences in reconstruction mean for models trained on them. Within one fly, a change of synapse detector moved the wiring 63\% (95\% CI 53--79\%) of the way to the closest pair of flies when matched for sampling depth. The trained rate networks on each wiring created near-continuous ring attractors which could not deal with such differences in two ways: the stored heading drifted, or the activity bump was lost. The error of linear-response theory can be exactly decomposed into a bilinear term and a term bounded by the activity of neurons that cross threshold, due to the piecewise linearity of the networks. When the bump survived, a preregistered linear-response prediction of drift was very well matched to simulated drift produced by real differences in reconstruction in three of four flies (median $r = 0.84$, fly-clustered 95\% CI 0.81--0.90; slope 0.89). When scaled up to real differences, though, most starts lost the bump, typically within 10 steps. Bump loss consisted of runaway and collapse, which related to Jacobian stability in opposite directions, and a single criterion in the spectral domain failed (preregistered AUC 0.68). We found that a frozen early-warning model was able to predict bump loss in the 31 held-out networks (preregistered AUC 0.77, estimated at 0.70 at fixed perturbation size), but not its type. Refitting cell-type gains restored heading over 40 but not 200 steps, and training on angular-velocity integration did not improve transfer (preregistered). Connectome-constrained models must clearly state their reconstruction, be tested on a second reconstruction of the same circuit, and be examined for bump loss as well as drift.
 \end{abstract}
 
 \keywords{connectome \and \emph{Drosophila} \and head-direction circuit \and ring attractor \and linear response \and preregistration}
 
 \section*{Author summary}
-Wiring diagrams of insect brains are now used to build computer models of how circuits work. The same circuit, however, has been reconstructed several times, from different flies and with different software, and the reconstructions disagree. We compared nine reconstructions of the fly's internal compass, several of them of the same fly, and found that changing only the software that detects synapses changes the wiring by more than half as much as changing the fly. Models trained on one reconstruction did not work on another. They failed in two ways. Sometimes the stored heading slowly drifted; a mathematical theory, tested in a preregistered study, predicted this drift well. More often, the activity pattern that stores the heading ran away or died out. We could forecast this second failure moderately well from the first few steps of activity, but not which form it would take. Training the models on a harder task did not make them more robust. Modellers who build on connectomes should state which reconstruction they used and test their conclusions on a second one.
+Wiring diagrams of insect brains are being used to make computer models of the working of circuits. The same circuit has also been reconstructed multiple times (with different flies and with different software) and not all of them agree. Nine models of the fly's internal compass were analyzed, and some were the same fly, and when there were only software changes that detect the synapses, the wiring changes by over 50\% compared to when there are fly changes. It was found that models trained on one reconstruction did not work on another. They were unsuccessful in two ways. In some cases, the stored heading slowly drifted; a mathematical theory that was tested in a preregistered study, predicted this drift well. More frequently, the activity pattern that led to the storage of the heading ran away or died out. We could predict this second failure with a moderate degree of accuracy from the initial few steps of the activity but not in what form. Models were not made more robust by being trained on a more difficult task. The modellers building on connectomes should specify the reconstruction they have used and verify their inferences with a second one.
 
 % ===================================================================
 \section{Introduction}
 \label{sec:intro}
 
-Synapse-resolution connectomes are now routinely used to build neural network models \citep{lappalainen2024,shiu2024,duan2025}. The wiring fixes which neurons connect and with how many synapses; the parameters it leaves open, such as neuronal gains, are then assumed, fitted, or trained so that the model reproduces a behaviour or recorded activity. How much a connectome constrains such a model is debated \citep{beiran2025}, and one practical question is rarely asked: each model is built from one animal's connectome and one reconstruction pipeline, and its behaviour may depend on that choice.
+It is now common for researchers to utilise synapse-resolution connectomes to create models of neural networks  \citep{lappalainen2024,shiu2024,duan2025}. Such connectomes specify the network's structure - which neurons are connected, and the number of synapses they share - but leave parameters such as the neuron's gain unspecified. Such parameters might be assumed, fitted, or learnt in order for the network to produce desired behaviours or neural recordings. How a connectome constrains the resulting models is a matter of debate \citep{beiran2025}, and one question rarely considered is which connectome to use - since each is a product of one individual animal, and of one specific reconstruction method.
 
-The question is now testable. The same circuits exist in the hemibrain \citep{scheffer2020}, the whole-brain FlyWire dataset \citep{dorkenwald2024,schlegel2024}, the male central nervous system (male CNS; \citealp{berg2026}) and the brain and nerve cord BANC \citep{bates2025banc}, reconstructed from different flies by different groups with different imaging, segmentation, synapse detection and proofreading. Whether their differences reflect individuality or measurement is unsettled: about a third of hemibrain cell types were not reliably re-identified in FlyWire \citep{schlegel2024}, many cross-dataset differences appear technical \citep{okuno2025}, and synapse-detection efficiency varies substantially between datasets \citep{scheffer2025}. Separating the two requires reconstructions of the same fly, which now exist: FlyWire has two independent synapse tables \citep{buhmann2021,yu2025}, and the male CNS and BANC have successive proofreading releases.
+The question has now been turned into a testable question. The same circuits exist in the hemibrain \citep{scheffer2020}, the whole-brain FlyWire dataset  \citep{dorkenwald2024,schlegel2024}, the male central nervous system (male CNS; \citealp{berg2026}) and the brain and nerve cord BANC  \citep{bates2025banc}, reconstructed from different flies by different groups with different imaging, segmentation, synapse detection and proofreading. It is uncertain if the differences are due to individuality, measurement, or technical problems: about a third of the hemibrain cell types were not reliably re-identified in FlyWire \citep{schlegel2024}, many differences between data sets seem to be technical \citep{okuno2025}, and the efficiency of synapse detection across data sets is quite uneven \citep{scheffer2025}. To separate the two, there are reconstructions of the same fly: FlyWire is a pair of independent synapse tables \citep{buhmann2021,yu2025}, and the male CNS and BANC have successive proofreading releases.
 
-The fly head-direction circuit is a natural test case. EPG neurons carry a bump of activity that tracks heading and persists in darkness \citep{seelig2015}, with ring-attractor dynamics \citep{kim2017}; PEN neurons move the bump when the fly turns \citep{turnerevans2017,green2017}; and the connectivity is mapped in detail \citep{hulse2021}. Continuous-attractor models of such circuits face a known fine-tuning problem: a continuum of fixed points is structurally unstable, so small parameter changes turn the ring into slow drift or break it \citep{seung1996,noorman2024,sagodi2024}. Static analyses show that each connectome can be mapped onto an exact ring attractor by a few cell-type rescalings \citep{biswas2024}, and that glomerulus-level symmetries support ring dynamics in trained and constructed networks \citep{hulse2026}; \citet{hulse2026} noted that variance in synapse detection and proofreading could obscure such symmetries but did not test it. Whether a model trained on one reconstruction remains functional on another, and what determines how it fails, has not been examined.
+The fly head-direction circuit is a natural test case. A natural application is the head-direction ring in the fly. In the ring attractor model, a ring of EPG neurons maintains a bump of activity representing the fly's direction of heading (even when the fly is in the dark \citep{seelig2015}, with ring attractor dynamics \citep{kim2017}; A bump of activity in the ring can be moved by a separate population (PEN neurons) as the fly rotates  \citep{turnerevans2017,green2017}; and connectivity between these populations has been mapped at the synaptic level  \citep{hulse2021}. Continuous-attractor models of this sort are afflicted by a well-known fine-tuning problem: a continuum of fixed points is structurally unstable; small perturbations of parameters can cause the ring to slowly drift or to break \citep{seung1996,noorman2024,sagodi2024}. Static analyses indicate that a connectome may be made into an exact ring attractor through a small number of cell-type specific rescalings \citep{biswas2024}, and that symmetry at the level of glomeruli in both trained and designed networks can give rise to ring dynamics \citep{hulse2026}; \citet{hulse2026} pointed out that symmetry in synaptic contacts might be obscured by errors in synapse identification and in synaptic proofreading, has not been examined.
 
-Here we combine a reconstruction comparison with a dynamical analysis of trained models. We first measure how far same-fly reconstruction differences move the wiring, relative to differences between flies. We then show that trained models fail in two qualitatively different ways, by drift along the attractor or by loss of the activity bump, and ask what can be predicted about each. For drift, we use the piecewise-linear structure of the models to obtain an exact decomposition of the error of linear-response theory, and test a linear-response prediction of drift on real reconstruction differences in a preregistered study \citep{prereg2026b}. For bump loss, we show why a single stability criterion fails and test a frozen early-warning model on held-out networks in a second preregistration \citep{prereg2026d}. Finally, we test whether refitting or training on a dynamic task restores transferability \citep{prereg2026c}. An earlier version of this work \citep{v2paper} made four claims about these questions; two are withdrawn here and one is reframed (Table~\ref{tab:claims}).
+Here we combine a reconstruction comparison with a dynamical analysis of trained models. We first measure the differences in the location of the wiring due to the reconstruction differences between the same fly, compared to the location differences between different flies. We then show that trained models drift along the attractor and lose the activity bump in qualitatively different ways and ask what can be said about each of these. For drift, we use the piecewise-linear structure of the models to obtain an exact decomposition of the error of linear-response theory, and test a linear-response prediction of drift on real reconstruction differences in a preregistered study \citep{prereg2026b}. For bump loss, we explain why a single stability criterion does not suffice and test an early-warning model on held-out networks in a second preregistration \citep{prereg2026d}. Lastly, we examine whether refitting or training on a dynamic task recovers transferability \citep{prereg2026c}. Two of the claims made earlier in this work \citep{v2paper} are retracted here and one is reworded (Table~\ref{tab:claims}).
 
 % ===================================================================
 \section{Model and theory}
@@ -100,7 +100,7 @@ The first two terms are linear response. The third is bilinear in the state chan
 
 \subsection{Nine versions of one circuit}
 \label{sec:r1}
-We extracted the head-direction circuit (EPG, PEG, PEN, $\Delta$7 and ER1--6 neurons) from four connectomes of four flies: male CNS v1.0 \citep{berg2026}, hemibrain v1.2.1 \citep{scheffer2020}, FlyWire FAFB v783 \citep{dorkenwald2024} and BANC v888 \citep{bates2025banc} (Fig.~\ref{fig:1}; Table~\ref{tab:versions}). Five same-fly variants each differ in one reconstruction step: for the male CNS, a second filtering pipeline and an earlier proofreading release; for FlyWire, the synapse table without the Codex filter, and an independent synapse detector \citep{buhmann2021} instead of the Princeton synapses \citep{yu2025}; and for BANC, an earlier proofreading release. Compass positions inferred from wiring alone agreed with glomerulus labels in the two labelled flies (circular agreement 0.99--1.00), and one-to-one neuron maps between flies assigned all EPG and PEN neurons and 83\% of PEG neurons to the correct glomerulus.
+We were able to find the head-direction circuit (EPG, PEG, PEN, $\Delta$7 and ER1--6 neurons) from four connectomes of four flies: male CNS v1.0 \citep{berg2026},hemibrain v1.2.1 \citep{scheffer2020}, FlyWire FAFB v783 \citep{dorkenwald2024} and BANC v888 \citep{bates2025banc} (Fig.~\ref{fig:1}; Table~\ref{tab:versions}). The five variants of the same fly differed in a single reconstruction step: filtering pipeline for the male CNS, proofreading release for the male CNS, synapse table (FlyWire) without the Codex filter; an independent synapse detector \citep{buhmann2021} instead of the Princeton synapses \citep{yu2025};proofreading release (BANC) earlier. Neuron maps of PEN and EPG neurons inferred from wiring in the two flies with glomeruli labels were circular, with an agreement of 0.99--1.00, and one-to-one neuron maps of PEN and neurons, and 83\% of EPG neurons in the two flies were mapped to the correct glomerulus.
 
 \begin{figure}[tbp]
 \centering
@@ -132,9 +132,8 @@ BANC v888 & Codex & 419 & 15,440 \\
 
 \subsection{Same-fly reconstruction differences are a substantial fraction of between-fly differences}
 \label{sec:r2}
-We compared versions with a wiring-map distance that measures how connection weight is distributed over the angular offset between pre- and postsynaptic neurons, pathway by pathway (Methods). Because datasets differ several-fold in synapse count and the distance depends on sampling depth, every version was binomially thinned to the depth of BANC, the sparsest, thresholded at $\geq$5 synapses, and compared after subtracting each version's own resampling noise floor.
-
-Changing the synapse detector within FlyWire produced an excess distance of 0.028, which is 63.4\% (95\% CI 52.6--79.3\% over thinning replicates) of the smallest between-fly excess (hemibrain vs.\ FlyWire, 0.045; Fig.~\ref{fig:2}A). Between-fly excesses ranged from 0.045 to 0.136. Filtering differences and the male CNS proofreading releases were at the noise floor, but the two BANC releases differed by 0.044, as much as the closest pair of flies; successive releases of a dataset under proofreading also differ in completeness, which we did not separate from error. The detector difference did not average out: averaging connectivity within glomeruli, as in symmetry analyses of this circuit \citep{hulse2026}, slightly increased it (0.109 to 0.114; Fig.~\ref{fig:2}B). Between-fly distances mix biology and pipeline, and four flies cannot support fly-level tests below $p = 0.0625$; the within-fly contrasts carry this result.
+We analysed versions with a wiring-map distance that, for each pathway, quantifies the distribution of synaptic weight by angular distance on the wiring map between pre- and postsynaptic neurons (Methods). Because datasets may differ by a factor of several in their total number of synapses, and because this distance measure depends on the depth of sampling, each version was binomially thinned to the sampling depth of BANC, the dataset with the sparsest sampling of the standardised datasets (in both versions, thresholded at $\geq$5 synapses, and the thinned versions were compared with their own binomial noise floors subtracted. Within Fly Wire, changing the synapse detector yielded a distance excess of 0.028, which is 63.4\% (95\% CI 52.6--79.3\% over thinning replicates) of the smallest between-fly excess (hemibrain vs.\ FlyWire, 0.045; Fig.~\ref{fig:2}A). Between-fly excesses ranged from 0.045 to 0.136. Filtering differences and the male CNS proofreading releases were at the noise floor, but the two BANC releases differed by 0.044, as much as the closest pair of flies; successive releases of a dataset under proofreading also differ in completeness, which we did not separate from error.
+The detector difference did not average out: averaging connectivity within glomeruli, as in symmetry analyses of this circuit \citep{hulse2026}, slightly increased it (0.109 to 0.114; Fig.~\ref{fig:2}B). Between-fly distances mix biology and pipeline, and four flies cannot support fly-level tests below $p = 0.0625$; the within-fly contrasts carry this result.
 
 \begin{figure}[tbp]
 \centering
@@ -145,9 +144,12 @@ Changing the synapse detector within FlyWire produced an excess distance of 0.02
 
 \subsection{Trained networks are near-continuous attractors with two routes to failure}
 \label{sec:r3}
-For each wiring we trained networks to hold a cued heading, with one gain per neuron or per cell type, without (clean) or with activity noise (Methods). All real wirings produced ring attractors by the preregistered criteria (31 of 36 networks), with the slowest Jacobian multiplier at 0.998--1.014 (Fig.~\ref{fig:3}), and silencing $\Delta$7 broke them in 26 of 31 networks. These were near-continuous attractors in the sense of \citet{sagodi2024}: rings that drift slowly on their own.
+We trained networks for each wiring to maintain a cued heading, introducing a gain parameter for each neuron (or each cell type) either in the absence of (clean) or presence of (noisy) activity noise (Methods). Across all real wirings, networks formed ring attractors according to the preregistered criteria (31 of 36 networks), with the slowest Jacobian multiplier between 0.998--1.014 (Fig.~\ref{fig:3}), and in 26 of 31 networks where  $\Delta$7 was silenced, ring formation was broken. These may be understood as near-continuous attractors in the sense of  \citet{sagodi2024}: rings that slowly drift. 
 
-They failed in two ways (Fig.~\ref{fig:4}). A uniform +1\% scaling of all weights made the bump run away in clean networks (16 of 18 networks outside an amplitude ratio of 0.5--2 at 200 steps; median ratio 34). Random 1\% cell-type gain changes usually left the bump intact (median amplitude ratio 1.11) but moved it: the median 200-step heading error rose from 9$^\circ$ to 81$^\circ$, and the bump was lost in 39\% of draws. Noise-trained networks kept the bump under these perturbations ($\le$14\% lost) at the cost of precision (own-wiring 200-step error 41$^\circ$), and their bumps were narrower (X6 below). The earlier statement that a 1\% change ``breaks'' the networks \citep{v2paper} is therefore two statements: uniform scaling destroys the bump, whereas heterogeneous changes mostly make it drift.
+Two types of errors were committed  (Fig.~\ref{fig:4}). A homogeneous increase of all weights by +1\% caused the bump to run off in the clean networks (16 of 18 networks ended up outside the amplitude ratio range of 0.5--2 at 200 steps; median ratio 34). By contrast, most random 1\% changes in cell-type gain preserved the bump (median amplitude ratio 1.11) but shifted it: the median heading error at 200 steps increased from 9$^\circ$ to 81$^\circ$, and the bump was lost in 39\% of draws.
+Networks trained with noise kept the bump under these perturbations ($\le$14\% lost)but at the expense of precision (own-wiring 200-step error 41$^\circ$), and their bumps were narrower (X6 below). The above claim that a 1\% change ``breaks'' the networks \citep{v2paper} is thus a double statement: uniform
+Scaling eliminates the bump; in contrast, heterogeneities tend to cause it to shift.
+
 
 \begin{figure}[tbp]
 \centering
@@ -165,11 +167,10 @@ They failed in two ways (Fig.~\ref{fig:4}). A uniform +1\% scaling of all weight
 
 \subsection{Linear response predicts drift caused by real reconstruction differences}
 \label{sec:r4}
-We first developed the drift prediction on synthetic cell-type gain perturbations of the 18 clean networks. A one-mode version failed its pre-specified check ($r = 0.37$), because clean networks have two near-neutral modes, which makes a one-mode projection ill-conditioned, and because the ring's own drift had not been subtracted. With the full slow subspace and baseline subtraction, \eqref{eq:LR} predicted the 20-step heading change almost exactly ($r = 0.98$, slope 1.01) and, with follow-the-bump, the 200-step drift ($r = 0.84$--0.87, slope 0.89--0.93; Fig.~\ref{fig:6}A,B). We then froze the method and preregistered a test on real reconstruction differences \citep{prereg2026b}.
+Initially, the drift prediction was built and tested on synthetic cell-type gain perturbations of the 18 clean networks. A one-mode version did not pass its preregistered test ($r = 0.37$), since the clean networks possess two nearly neutral modes, rendering a one-mode projection ill-conditioned, and the ring's drift itself had not been subtracted. Using the full slow subspace and baseline subtraction, \eqref{eq:LR} and, with follow-the-bump, the 200-step drift ($r = 0.98$, slope 1.01) and, with follow-the-bump, the 200-step drift ($r = 0.84$--0.87, slope 0.89--0.93; Fig.~\ref{fig:6}A,B). The procedure was then fixed and applied to a preregistered test on differences between real reconstructions \citep{prereg2026b}.
 
-Each clean network was perturbed towards each other wiring version, $W(s)=W+s\,(W_{\text{target}}-W)$, with the target mapped into source neuron order. At the preregistered scale $s = 0.02$, predicted and simulated 200-step drift agreed (median $r = 0.842$ over 104 source--target units, fly-clustered 95\% CI 0.810--0.903; slope 0.892, CI 0.889--0.936; criterion $r\ge0.80$, slope 0.7--1.3; Fig.~\ref{fig:6}C). The criterion was met for BANC ($r = 0.92$), FlyWire (0.83) and the male CNS (0.82), but not the hemibrain (0.77, ten units); we claim the result for three of four flies. This result is conditional on the bump surviving, which the preregistration specified and which held for most starts at this scale.
-
-Lemma~\ref{lem:exact} explains how far the prediction extends. Along simulated trajectories of bump-intact starts, the bilinear term grew from 0.5\% of the linear terms at $s = 0.02$ to 15\% at the full difference ($s = 1$), and its size tracked the error of the drift prediction (Spearman $\rho = 0.41$ at $s = 1$); the time of the first threshold crossing did not ($|\rho|<0.08$ at every scale), as the bound $|e_i|\le|\delta_i|$ implies for neurons crossing near threshold (exploratory). Accordingly, among the 19\% of starts that kept their bump at $s = 1$, the prediction remained good ($r = 0.77$, slope 0.73).
+For each clean network, we perturbed it towards each other wiring version,  $W(s)=W+s\,(W_{\text{target}}-W)$, with the target version remapped to the source neuron order. At the preregistered $s = 0.02$, the predicted and simulated 200-step drift were in agreement (median $r = 0.842$ over 104 source-target units, fly-clustered 95\% CI 0.810--0.903; slope 0.892, CI 0.889--0.936; criterion $r\ge0.80$, slope 0.7--1.3; Fig.~\ref{fig:6}C). The criterion was met for BANC  ($r = 0.92$), Fly Wire (0.83) and the male CNS (0.82), but not the hemibrain (0.77, ten units); we claim the result for three of four flies. This assumes, as in the preregistration, that the bump survives, which it did for most starts at this scale.
+Lemma~\ref{lem:exact}shows the prediction's range. In simulated trajectories that started with an intact bump, the bilinear term was only 0.5\% of the linear terms at $s = 0.02$ the full difference ($s = 1$), it had risen to 15\% Its size tracked the drift-prediction error (Spearman $\rho = 0.41$ at $s = 1$);The time of the first threshold crossing did not track it, with ($|\rho|<0.08$ at every scale). That fits the bound $|e_i|\le|\delta_i|$ for neurons crossing close to threshold (exploratory). For the 19\% of starts whose bump survived at $s = 1$, the prediction stayed good ($r = 0.77$, slope 0.73).
 
 \begin{figure}[tbp]
 \centering
@@ -180,13 +181,17 @@ Lemma~\ref{lem:exact} explains how far the prediction extends. Along simulated t
 
 \subsection{Bump loss: two mechanisms, and what predicts it}
 \label{sec:r5}
-At the full size of real reconstruction differences, drift was the exception. Of all perturbed starts of the development networks at $s = 1$, 70\% had lost the bump within ten steps and fewer than 10\% stayed intact to 200 steps (Fig.~\ref{fig:7}A). Even at $s = 0.02$, the bump changed shape in 46\% of starts (shape correlation below 0.7 in one half of the protocerebral bridge, with amplitude preserved), whereas the same rule flagged no start without perturbation. Bump shape was thus more fragile than bump position.
+For real reconstruction differences, the scale of full-size, drift was uncommon. When we perturbed the development networks at  $s = 1$, for all of these network initial conditions, in 70\% of cases the bump was lost within ten steps and in fewer than 10\% of cases the bump survived for 200 steps (Fig.~\ref{fig:7}A). Even at $s = 0.02$,the bump changed shape in 46\% of starts (shape correlation below 0.7 in one half of the protocerebral bridge, with amplitude preserved), whereas the same rule flagged no start without perturbation.
+Hence, bump shape was more prone to disruption than bump position.
 
-The preregistered bump-loss predictor, the spectral radius of the perturbed Jacobian at the unperturbed ring states, reached AUC 0.675 at $s = 0.05$ (fly-clustered 95\% CI 0.597--0.754), below the criterion of 0.70 \citep{prereg2026b}. Separating the failures by type showed why (Fig.~\ref{fig:7}B; exploratory). At small perturbations, a high spectral radius indicated collapse (AUC 0.79 at $s = 0.02$) and a low one runaway (0.36); at large perturbations the relation reversed (runaway 0.94 at $s = 0.2$, collapse 0.37--0.38). A score that ranks failure in a single direction averages these opposing relations. In line with the theory, runaway was captured by the spectral radius of the Jacobian at the trajectory's own activation pattern (AUC 0.97, measured post hoc at the endpoint), and collapse by the fraction of EPG activity carried by neurons that crossed threshold early (0.85 at $s = 1$).
 
-We then built an early-warning model from information available ten steps after the perturbation began: the spectral radius of the Jacobian at the current state, the activity-weighted threshold crossings, and perturbation size. It was developed and frozen on the 18 development networks (leave-one-fly-out AUC 0.84) and tested, in a third preregistered study \citep{prereg2026d}, on 31 networks never used in its development: 21 noise-trained hold networks and the 10 integration-trained networks of Sec.~\ref{sec:r7}. The frozen model predicted bump loss with AUC 0.765 (fly-clustered 95\% CI 0.726--0.832; 4,876 losses among 18,776 eligible starts), meeting the preregistered criterion of 0.75 and exceeding the original spectral criterion on the same starts (0.631; Fig.~\ref{fig:7}C). Within a fixed perturbation size the AUC was 0.69--0.72, so part of the pooled value reflects the size of the perturbation. The result held when starts with deformed bumps were counted as intact (0.724) or as lost (0.715), and was stronger for noise-trained (0.81) than for integration-trained networks (0.70). The model did not reliably predict the type of loss (runaway 0.73 against a criterion of 0.80; collapse 0.66 against 0.75). Bump loss is therefore partly predictable from local quantities measured early, but its route is not.
+For the preregistered bump-loss predictor, the spectral radius of the perturbed Jacobian at the unperturbed ring states, we obtained an AUC of 0.675 at $s = 0.05$ (fly-clustered 95\% CI 0.597--0.754),not meeting the 0.70 benchmark  \citep{prereg2026b}. The breakdown of failures by category (Fig.~\ref{fig:7}B; exploratory) explains this: at low perturbation, a large spectral radius predicted collapse (AUC 0.79 at $s = 0.02$) but a low spectral radius predicted runaway (0.36); at high perturbation, the opposite was true (runaway 0.94 at $s = 0.2$, collapse 0.37--0.38). A predictor that treats failure as a single, one-dimensional variable thus averages two opposite effects.
+Consistent with the theory, the runaway failure was well predicted by the spectral radius of the Jacobian at the activation pattern of the trajectory itself (AUC 0.97, measured post hoc at the final time), and the collapse failure by the fraction of EPG activity carried by neurons that have crossed the activation threshold early in the trajectory (AUC 0.85 at 
+$s = 1$).
 
-These analyses scored only starts whose bump survived the first ten steps and whose unperturbed control kept its bump. The second condition excluded many starts of noise-trained networks, which, run without noise, lost their own bump in 46\% of unperturbed runs.
+We then built an early-warning model based on data from ten steps after the start of the perturbation: the spectral radius of the Jacobian at the current point, the activity-weighted threshold crossings, and the size of the perturbation. It was trained on and fixed using the 18 networks in the development set (leave-one-fly-out AUC 0.84) and then applied, in a third preregistered analysis \citep{prereg2026d}, to a set of 31 networks not used at all in training: 21 noise-trained hold networks and the 10 integration networks of sec.~\ref{sec:r7}. Using the frozen model, the prediction of bump loss attained an AUC of 0.765 (fly-clustered 95\% CI 0.726-0.832; 4,876 losses in 18,776 starts) exceeding the preregistered standard of 0.75 and the spectral radius standard on the same starts (0.631; Fig.~\ref{fig:7}C). Restricted to a single perturbation size, the AUC was 0.69-0.72. The predictive performance did not vary between starting states with pristine bumps and states with deformed bumps (0.724 and 0.715 respectively), and was higher for noise-trained (0.81) than for integration networks (0.70). Prediction of the type of loss was not significantly better than chance (runaway 0.73 vs criterion of 0.80; collapse 0.66 vs 0.75).
+
+These analyses only counted starts where the bump survived for ten steps, and the corresponding unperturbed run also retained its bump. The second clause filtered out many starts in the noise-trained networks since, over 46\% of the unperturbed runs in those networks, the bump disappeared despite the absence of noise.
 
 \begin{figure}[tbp]
 \centering
@@ -197,9 +202,9 @@ These analyses scored only starts whose bump survived the first ten steps and wh
 
 \subsection{Refitting restores short-term heading, not slow drift}
 \label{sec:r6}
-Zero-shot transfer between flies failed (median error 82--92$^\circ$; chance 90$^\circ$). We refitted about 30 cell-type gain offsets on the target wiring with all other parameters fixed, across 126 transplants, using several protocols and selecting the best on validation headings (Methods). For noise-trained networks, refitting rescued (error $<30^\circ$ at 40 steps) 92\% of filtering, 75\% of synapse-detector and 55\% of between-fly transplants (Fig.~\ref{fig:5}A). For clean networks the corresponding values were 58, 50 and 33\%. The earlier conclusion that refitting rescues only filtering-level differences, based on a single short protocol \citep{v2paper}, is withdrawn.
+Zero-shot transfer between flies failed (median error 82--92$^\circ$; chance 90$^\circ$).For all protocols (and 126 transplants) we refit a small set of about 30 cell-type gain offsets on the target wiring, holding all other parameters fixed, using a range of protocols (Methods) and choosing the best protocol on validation headings. Noise-trained networks were rescued by refitting (error $<30^\circ$ at 40 steps) 92\% of filtering, 75\% of synapse-detector and 55\% of between-fly transplants (Fig.~\ref{fig:5}A).For clean networks the corresponding values were 58, 50 and 33\%. We therefore do not confirm the previous conclusion, based on a single short protocol \citep{v2paper}, that only filtering-level differences are rescued by refitting.
 
-The rescue did not last. At 200 steps the same refits rescued 67, 25 and 12\% (noise-trained) and 58, 17 and 9\% (clean). Refitted networks lost the bump in 49\% of starts. Cold restarts helped only by entering validation selection; on their own they were worse than warm starts (Fig.~\ref{fig:5}B,C). Refit error increased with wiring distance ($\rho = 0.67$; permutation over unordered version pairs, $p = 0.019$), but neither the frozen drift predictor ($\rho = 0.13$; P2-H2 not supported) nor wiring distance ($\rho = 0.07$) predicted 200-step failure after refitting. The earlier claim that a detector change is as damaging as a change of fly after refitting is withdrawn (90\% cluster-bootstrap CI of the difference $-43.6$ to $+29.2^\circ$).
+The recovery was not sustained. At 200 steps, identical refits saved 67, 25, and 12\% (noise-trained) and 58, 17 and 9\% (clean). respectively. The refitted networks lost the bump in 49\% of starts. Cold starts aided recovery only by virtue of enabling validation set selection; in and of themselves they underperformed warm starts  (Fig.~\ref{fig:5}B,C). Error post-refitting correlates positively with distance  ($\rho = 0.67$; permutation over unordered version pairs, $p = 0.019$), but neither the frozen drift-predictor  ($\rho = 0.13$; P2-H2 not supported) nor distance ($\rho = 0.07$) predict 200-step failure after refitting. The claim made earlier that, after refitting, a detector swap is as deleterious as a fly change is retracted (90\% cluster-bootstrap CI of the difference $-43.6$ to $+29.2^\circ$).
 
 \begin{figure}[tbp]
 \centering
@@ -210,7 +215,7 @@ The rescue did not last. At 200 steps the same refits rescued 67, 25 and 12\% (n
 
 \subsection{Training on angular integration does not improve transfer}
 \label{sec:r7}
-Training on a dynamic task might yield more robust solutions \citep{duan2025}. We trained networks to integrate lateralised angular velocity delivered to PEN neurons (five wirings $\times$ two seeds, 60,000 updates); 9 of 10 passed a preregistered training gate (integration gain $\ge$0.90 with a flat learning curve) \citep{prereg2026c}. After zero-shot transfer, they held heading no better than hold-trained networks (median difference 0.76$^\circ$, exact one-sided $p = 0.38$; criterion $p<0.05$ and $\ge10^\circ$; Fig.~\ref{fig:8}A), with the same conclusion when shared wirings and animals were respected ($p = 0.41$, 0.69). Turning did not survive transfer: integration gain after transfer was near zero and reached 0.80 in none of 20 ordered pairs, including the two reconstructions of the same fly (Fig.~\ref{fig:8}B).
+A training task with dynamics might find more stable solutions \citep{duan2025}. We trained networks to integrate lateralised angular velocity input to PENs (five wirings$\times$two seeds, 60,000 updates); 9 of 10 networks passed a preregistered training gate (integration gain $\ge$0.90 with a flat learning curve) \citep{prereg2026c}. Following zero-shot transfer, networks maintained heading no better than hold-trained networks (median difference  0.76$^\circ$, exact one-sided $p = 0.38$; criterion $p<0.05$ and $\ge10^\circ$; Fig.~\ref{fig:8}A), also when wirings and animals were controlled for ($p = 0.41$, 0.69). Turning did not survive transfer: post-transfer integration gain was near zero and reached 0.80 in none of the 20 ordered pairs, including the two reconstructions of the same fly (Fig.~\ref{fig:8}B).
 
 \begin{figure}[tbp]
 \centering
@@ -221,78 +226,321 @@ Training on a dynamic task might yield more robust solutions \citep{duan2025}. W
 
 \subsection{Comparison with the fly}
 \label{sec:r8}
-Model time steps have no calibrated physical unit, so we compared quantities that do not depend on time. The EPG bump in flies standing in darkness \citep{noorman2024} had a median full width at half maximum of 126$^\circ$ (interquartile range 119--135$^\circ$; ten flies; 45$^\circ$ sectors). Clean-trained models had similar widths (143$^\circ$, 125--175$^\circ$), and noise-trained models narrower ones (88$^\circ$, 72--105$^\circ$; Supplementary Fig.~S9; exploratory). For reference, the bump--heading offset of these flies diffused with $D = 0.048$~rad$^2$/s (95\% CI 0.025--0.087), close to an earlier estimate from no-cue blocks \citep{basnak2025,v2paper}; a value of 0.011~rad$^2$/s re-derived from published imaging \citep{seelig2015} by \citet{kopel2026} has an interval that touches ours.
+Model time steps don't correspond to a calibrated physical unit, so we compared measures that don't rely on time. In flies standing in darkness, the EPG bump  \citep{noorman2024} had a median full width at half maximum of 126$^\circ$ (interquartile range 119--135$^\circ$; ten flies; 45$^\circ$ sectors). Clean-trained models were close, though somewhat wider than the fly estimate, at (143$^\circ$, 125--175$^\circ$), while noise-trained models were narrower, at (88$^\circ$, 72--105$^\circ$; Supplementary Fig.~S9; exploratory). The flies' bump–heading offset diffused with $D = 0.048$~rad$^2$/s (95\% CI 0.025--0.087), close to an earlier no-cue-block estimate \citep{basnak2025,v2paper}; a value of 0.011~rad$^2$/s from published imaging  \citep{seelig2015} by \citet{kopel2026} its interval touches ours.
 
 % ===================================================================
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Reconstruction is a large part of connectome variability.} In the fly compass, a change of synapse detector moves the wiring about two thirds of the way to the closest pair of flies, and one proofreading step in BANC as far as a change of fly. The differences lie at the level of glomerulus-to-glomerulus wiring and do not average out. A connectome difference therefore cannot be attributed to individuality without a same-animal comparison, consistent with the variable detection efficiency across datasets \citep{scheffer2025} and the technical origin of many cross-dataset differences \citep{okuno2025}.
+\paragraph{A large contributor to connectome differences is reconstruction.} Within the fly compass, changing synapse detector shifts the connectome roughly two thirds of the way to the nearest connectome pair, and one proofreading step in BANC as far as a change of fly. These changes are at the level of glomerulus-to-glomerulus, and hence don't average out.
+A connectome difference therefore cannot be ascribed to fly individuality in the absence of same-animal comparisons, in line with synapse detector efficiency variation across datasets  \citep{scheffer2025} and the, often technical, differences between datasets  \citep{okuno2025}.
 
-\paragraph{What can be predicted from connectivity, and what cannot.} Our models hold heading with near-continuous attractors, which are structurally unstable \citep{seung1996,sagodi2024}. We found that their failure under reconstruction differences has two components with different predictability. Along the attractor, drift is predicted quantitatively by linear response, including for real reconstruction differences, and the exact error decomposition of Lemma~\ref{lem:exact} states when: while the bilinear term is small and threshold crossings carry little activity. Across the attractor, the bump can be lost, by runaway or by collapse. Because these two routes relate to Jacobian stability in opposite directions, no single spectral criterion can predict them, and a criterion computed at the unperturbed state ignores the activation pattern that determines runaway. An early warning that uses the current activation pattern and early threshold crossings predicts loss moderately in held-out networks, but most losses at the full size of real differences occur within the first ten steps, before any such warning is available, and the route of loss is not predicted. What remains unresolved is therefore not drift, but whether a given reconstruction difference leaves any attractor at all near the trained one; this is a global, not a local, property of the perturbed network.
+\paragraph{What can be predicted from connectivity, and what cannot.} Our models hold heading with near-continuous attractors, which are structurally unstable \citep{seung1996,sagodi2024}. We found that their failure under reconstruction differences has two components with different predictability. Along the attractor, drift is predicted quantitatively by linear response, including for real reconstruction differences, and the exact error decomposition of Lemma~\ref{lem:exact} when: while the bilinear term is small and threshold crossings carry little activity. Across the attractor, the bump can be lost, by runaway or by collapse. Because these two routes relate to Jacobian stability in opposite directions, no single spectral criterion can predict them, and a criterion computed at the unperturbed state ignores the activation pattern that determines runaway. An early warning that uses the current activation pattern and early threshold crossings predicts loss moderately in held-out networks, but most losses at the full size of real differences occur within the first ten steps, before any such warning is available, and the route of loss is not predicted. The question yet to be answered is thus not about drift, but whether the reconstruction difference places the perturbed network in an attractor, or far from one, of the original network.
 
-\paragraph{Relation to static analyses.} Exact rings can be obtained from each connectome by a few cell-type rescalings \citep{biswas2024}, and glomerulus-level symmetries support ring dynamics \citep{hulse2026}. Our results concern a different question: whether parameters trained on one reconstruction carry over to another. They do not, even after refitting cell-type gains, beyond 40 steps. A coarse 32-unit ring fitted per version with a few block gains did not form a stable ring in most versions (Supplementary Fig.~S7), so we could not test transfer in a low-dimensional model, and glomerulus averaging did not remove the reconstruction differences, so symmetry-level analyses are not immune to them.
+\paragraph{Relation to static analyses.} Exact rings can be obtained from each connectome by a few cell-type rescalings \citep{biswas2024}, and glomerulus-level symmetries support ring dynamics \citep{hulse2026}. Our results concern a different question: whether parameters trained on one reconstruction carry over to another. They do not, even after refitting cell-type gains, beyond 40 steps. We attempted to fit a simplified 32-unit ring model for each connectome with a small number of block gains; this ring did not operate stably for most connectomes (Supplementary Fig.~S7), hence we could not study transfer in a simplified, low-dimensional model, and connectome averaging did not remove differences, thus connectome-level symmetry considerations remain affected by connectome-specific features.
 
-\paragraph{Recommendations.} Report the reconstruction (dataset, version, synapse table, threshold, proofreading release). Test a trained model on a second reconstruction of the same circuit, ideally of the same animal. Report long-horizon behaviour, because refitting can restore short-term behaviour while leaving slow drift. Check for bump loss and bump shape as well as drift; drift analyses describe only the surviving cases. Do not assume that a harder training task buys robustness.
+\paragraph{Beyond trained rate models (exploratory).} In an unpreregistered follow-up, we posed the same question for an untrained whole-brain spiking model \citep{shiu2024}, using its sugar-to-feeding pathway (sugar gustatory neurons to the MN9 motor neuron; FlyWire v783). Random synapse loss lowered the MN9 response steeply ($-29\%$ at 20\% loss, $-81\%$ at 30\% loss), but nearly all of this was accounted for by the reduction in total drive; rescaling the remaining synapses, the response held even at 50\% loss. As in the trained rate networks, where a uniform 1\% scaling made the bump run away, overall gain was the primary weakness. Errors in neurotransmitter labeling at realistic per-neuron error rates \citep{eckstein2024} depressed the gain on 7 of 8 draws, with a large variance, and inverting the predicted transmitter of a single neuron with low prediction confidence (DNge031, confidence 0.50, no transmitter known from experiment) increased gain by 54\% on all 8 draws (Supplementary Note~S2). Transmitter identity is a reconstruction-derived quantity that our compass models fixed by cell type, so these results add a second, sign-level route by which reconstruction errors can change model predictions.
 
-\paragraph{Limitations.} Four flies reconstructed by three groups confound biology and pipeline between flies; same-fly variants bound the measurement component in two flies. We used one model class, a rate network with presynaptic gains trained by backpropagation, in which exact rings are non-generic; whether the conclusions hold for untrained biophysical models \citep{shiu2024} is open. Model time has no physical unit. The early-warning model was tested on networks that share wirings with its development set and differ in training; the test addresses transfer across trained solutions, not across circuits, and its eligible starts exclude those lost within ten steps. In the integration test, pairs share wirings and two wirings come from one fly, the comparator networks were trained with a shorter protocol, and the 10$^\circ$ effect threshold was set by judgement. Exploratory analyses are labelled throughout.
+\paragraph{Recommendations.} State the reconstruction details (dataset, version, synapse table, threshold, proofreading release). Evaluate a trained model on a separate reconstruction of the same circuit, preferably from the same animal. Long-horizon behaviour should be reported, since a short-horizon refit could reverse the effects of drift. Check for loss of bumps as well as drift, since these could go unnoticed in the cases that have not drifted away completely. Don't take for granted that a harder training set will produce a more robust model.
 
-\paragraph{Conclusion.} Reconstructions of one fly's compass circuit differ by a large fraction of the difference between flies. Models trained on them are near-continuous attractors whose drift under small reconstruction differences is predictable from connectivity, with a stated range of validity. Under realistic differences they mostly lose their bump, quickly and by two mechanisms; this loss can be forecast only moderately from local dynamics, and its route not at all.
+\paragraph{Limitations.} Four flies reconstructed by three groups confound biology and pipeline between flies; same-fly variants bound the measurement component in two flies. One model class used in this work, a rate network with presynaptic gains trained by backpropagation, in which exact rings are non-generic; a test in one untrained whole-brain model \citep{shiu2024} which used one pathway and was not preregistered, is consistent with an effect of global gain (Supplementary Note~S2). Model time is arbitrary. The early-warning model was evaluated on networks having the same connectivity as those on which it was developed but differing in their training; the test was of transfer between solutions on the same connectivity, not between connectivities, and its valid initial conditions exclude those that are discarded in fewer than ten time steps. In the integration test pairs of networks have the same connectivity and two connectivities come from one fly, the networks compared have been trained with a shorter protocol, and the threshold of 10$^\circ$ effects was set arbitrarily. Exploratory analyses are labelled throughout.
+
+\paragraph{Conclusion.} Reconstructions of one fly's compass circuit differ by a large fraction of the difference between flies. Models based on these reconstructions are near-continuous attractors and their drift under small differences in reconstruction may be predicted from the connectivity, within a specified range of validity. For more realistic differences the models mostly lose their bump, rapidly and by two distinct mechanisms; this loss may be moderately well predicted from local dynamics, but not the route of loss.
 
 % ===================================================================
 \section{Methods}
 \label{sec:methods}
 
 \subsection{Connectome extraction, positions and maps}
-Extraction, compass-position inference and neuron maps follow \citet{v2paper}. Male CNS v1.0 and v0.9, FAFB v783 and BANC v888 and v626 were downloaded from FlyWire Codex on 14 October 2026; the hemibrain v1.2.1 and the male CNS neuPrint network were queried from neuPrint \citep{plaza2022}. Cell types matching \texttt{\^{}(EPG|PEG|PEN|Delta7|ER[1-6])} were selected, connectivity was summed over neuropils, pairs with fewer than three synapses and self-connections were removed, and $\Delta$7 and ER neurons were given negative signs. EPG positions came from classical multidimensional scaling of connectivity profiles; other neurons were placed at the synapse-weighted circular mean of their EPG partners. Neuron maps between flies used rank matching within cell-type families after the best of 72 rotations, with and without mirroring.
+Neurons, compass position and maps follow the methods in  \citet{v2paper}. Male CNS v1.0 and v0.9, FAFB v783 and BANC v888 and v626 were downloaded from Fly Wire Codex on 14 October 2026; the hemibrain v1.2.1 and the male CNS neuPrint network were queried from neuPrint \citep{plaza2022}. Cell types matching \texttt{\^{}(EPG|PEG|PEN|Delta7|ER[1-6])} were selected, connectivity was summed over neuropils, pairs with fewer than three synapses and self-connections were removed, and $\Delta$7 and ER neurons were given negative signs. EPG positions came from classical multidimensional scaling of connectivity profiles; other neurons were placed at the synapse-weighted circular mean of their EPG partners. Neuron maps between flies used rank matching within cell-type families after the best of 72 rotations, with and without mirroring.
 
 \subsection{Depth-matched wiring-map distance}
-For each pathway $p$ between direction-tuned families, the angular profile $m_p$ is the distribution of weight over pre-to-post angular offset in eight 45$^\circ$ bins, and $d(a,b)=\sum_p w_p\tfrac12\|m^a_p-m^b_p\|_1/\sum_p w_p$ with $w_p$ the mean pathway share. Every version was binomially thinned to the synapse depth of BANC v888 and thresholded at $\geq$5 synapses; distances were averaged over 20 seeded thinnings. The noise floor of a version is the distance between two of its independent thinnings; the excess distance subtracts the mean floor of the two versions. The ratio CI uses the same replicates for numerator and denominator. Glomerulus averaging (exploratory) replaced each neuron's connectivity by the mean over neurons of its type and glomerulus; in FlyWire, 77 of 135 bridge neurons had transferred glomerulus labels and the rest were assigned to inferred angle bins.
+For each pathway $p$ between direction-tuned families, the angular profile $m_p$ is the distribution of weight over pre-to-post angular offset in eight 45$^\circ$ bins, and $d(a,b)=\sum_p w_p\tfrac12\|m^a_p-m^b_p\|_1/\sum_p w_p$ with $w_p$ the mean pathway share. Every version was binomially thinned to the synapse depth of BANC v888 and thresholded at $\geq$5 synapses; distances were averaged over 20 seeded thinnings. A version's noise floor is the interval between two of its independent thinnings; the surplus distance deducts the mean floor of the two versions. The ratio CI uses the identical replicates for numerator and denominator. Glomerulus averaging (exploratory) replaced each neuron's connectivity by the mean over neurons of its type and glomerulus; in Fly Wire, 77 of 135 bridge neurons had transferred glomerulus labels and the rest were assigned to inferred angle bins.
 
 \subsection{Training}
-Hold-task networks were trained with Adam (learning rate $10^{-3}$, batch 128, 8,000 updates, gradient clipping 1.0, best validation checkpoint) on 7 wirings $\times$ 3 seeds $\times$ training-noise levels 0 and 0.5 \citep{v2paper}. Networks with own-wiring error above 80$^\circ$ were excluded (three clean networks). Seed-to-seed spread exceeded 40$^\circ$ in 11 of 42 (clean) and 13 of 42 (noise) transplant pairs (Supplementary Fig.~S1). Integration networks used lateralised angular velocity to PEN neurons and Ornstein--Uhlenbeck turn sequences, 60,000 updates with cosine learning-rate decay to 10\%, clipping 1.0 and best-checkpoint selection, on five wirings $\times$ two seeds, training noise 0 \citep{prereg2026c}.
+Hold-task networks were trained with Adam (learning rate $10^{-3}$, batch 128, 8,000 updates, gradient clipping 1.0, best validation checkpoint) on 7 wirings $\times$ 3 seeds $\times$ training-noise levels 0 and 0.5 \citep{v2paper}.Networks for which the own-wiring error exceeded 80$^\circ$ were removed (three clean networks). Seed-to-seed spread exceeded 40$^\circ$ in 11 of 42 (clean) and 13 of 42 (noise) transplant pairs (Supplementary Fig.~S1). ). Integration networks used lateralised angular velocity to PEN neurons and Ornstein-Uhlenbeck turn sequences, 60,000 updates with cosine learning-rate decay to 10\%, clipping 1.0 and best-checkpoint selection, on five wirings $\times$two seeds, training noise 0 \citep{prereg2026c}.
 
 \subsection{Outcome classification}
-Each start was simulated for 200 steps after cue offset. Amplitude ratio is the final EPG norm relative to the start of the perturbation. \emph{Runaway}: ratio $>2$ or non-finite state. \emph{Collapse}: ratio $<0.5$. \emph{Deformed}: ratio in range, but the correlation between the final and unperturbed EPG profiles, averaged within the nine glomeruli of each half of the protocerebral bridge and aligned to each half's maximum, below 0.7 in either half. \emph{Intact}: otherwise. Starts whose unperturbed control was not intact were excluded. With no perturbation the rule classified 0\% of starts as deformed. In FlyWire, 34 of 51 EPG neurons carried transferred bridge labels; all glomeruli were covered.
+Each start was simulated for 200 steps following cue offset. Amplitude ratio is the final EPG norm relative to the beginning of the perturbation. \emph{Runaway}: ratio $>2$ or non-finite state. \emph{Collapse}: ratio $<0.5$. \emph{Deformed}: ratio in range, but the correlation between the final and unperturbed EPG profiles, averaged within the nine glomeruli of each half of the protocerebral bridge and aligned to each half's maximum, below 0.7 in either half. \emph{Intact}: otherwise.Starts whose unperturbed control was not intact were excluded. Without any perturbation the rule classified 0\% of starts as deformed. In Fly Wire, 34 of 51 EPG neurons carried transferred bridge labels; all glomeruli were covered.
 
 \subsection{Mechanism test and refitting}
-Each trained network was run at 64 headings under uniform weight scaling by 0.99 or 1.01 and five draws of log-normal cell-type gain noise (SD 1\%). For each zero-shot transplant of the 42 hold networks, one log-gain offset per target cell type was trained with all else frozen under four protocols: \emph{orig} (start at 0; 600 Adam updates, learning rate 0.02; the earlier protocol), \emph{long} (more updates), \emph{restart} (several random starts, best on validation) and \emph{cold} (source neuron gains discarded). ``Best'' selects per transplant the protocol with the lowest validation error, excluding non-finite runs; ``best warm'' excludes cold.
+We executed each trained network at 64 headings with the uniform weight scaled by either 0.99 or 1.01, and five realizations of log-normal cell-type gain noise (standard deviation 1\%). For each zero-shot transplant of the 42 held-out networks, we trained one log-gain offset per target cell type, all other parameters held fixed, using four protocols:  \emph{orig} (start at 0; 600 Adam updates, learning rate 0.02; the earlier protocol), \emph{long} (more updates), \emph{restart} (several random starts, best on validation) and \emph{cold} (discarded source neuron gains). "Best" picks for each transplant the protocol with lowest validation error, ignoring non-finite runs; "best warm" excludes cold.
 
 \subsection{Drift prediction}
-For each clean network the bump was settled at a set of cued headings. At each ring state, $J$ (Eq.~\ref{eq:J}) and its eigendecomposition gave $P_s$ for $|\lambda|>0.97$, and Eq.~\eqref{eq:LR} with $n = 5$ gave the local speed; the 200-step prediction integrated it by unit Euler steps. The Jacobian was verified against finite differences (maximum discrepancy $3.2\times10^{-12}$). Agreement was summarised per source network $\times$ target by Pearson $r$ and the slope of simulated on predicted drift over bump-intact starts. Check 1 (one slow mode, no baseline subtraction) failed and is reported; checks 1b/1c are exploratory. The bilinear and mask terms of Lemma~\ref{lem:exact} were measured along simulated trajectories (exploratory).
+For every clean network the bump ended up in a set of cued headings. At each ring state, $J$ (Eq.~\ref{eq:J}) and its eigendecomposition gave $P_s$ for $|\lambda|>0.97$, and Eq.~\eqref{eq:LR} with $n = 5$ gave the local speed; the 200-step prediction integrated it by unit Euler steps. The Jacobian was verified against finite differences (maximum discrepancy $3.2\times10^{-12}$). Agreement was summarised per source network $\times$ target by Pearson $r$ and the slope of simulated on predicted drift over bump-intact starts. Check 1 (one slow mode, no baseline subtraction) failed and is reported; checks 1b/1c are The bilinear and mask terms of Lemma~\ref{lem:exact} were measured along simulated trajectories (exploratory).
 
-\subsection{Bump-loss predictors and early warning}
-All predictor development (X1--X2b) used the 18 clean development networks. The preregistered H3 score is the maximum over unperturbed ring states of the spectral radius of $J$ with perturbed weights. Exploratory scores were the spectral radius at the current activation pattern, the fraction of initial rectified EPG activity in neurons whose sign changed, maximum transient growth $\max_{n\le50}\|J^n\|_2$, and the bilinear ratio. The early-warning model is a multinomial logistic regression (intact, collapse, runaway) on the current-state spectral radius and activity-weighted threshold crossings at step $K$ and $\log s$; $K$ was chosen as the smallest of \{5, 10, 20\} within 0.02 of the best leave-one-fly-out AUC ($K = 10$), and the model was refitted on all development starts and frozen. Starts already lost by step $K$ were excluded.
+\subsection{Bump-loss} All of the predictors developed in (X1--X2b) used the 18 clean development networks. The preregistered H3 score is the maximum over unperturbed ring states of the spectral radius of $J$ with perturbed weights. Exploratory scores were the spectral radius at the current activation pattern, the fraction of initial rectified EPG activity in neurons whose sign changed, maximum transient growth  $\max_{n\le50}\|J^n\|_2$, and the bilinear ratio. The early-warning model is a multinomial logistic regression (intact, collapse, runaway) on the current-state spectral radius and activity-weighted threshold crossings at step $K$ and $\log s$; $K$ was chosen as the smallest of \{5, 10, 20\} within 0.02 of the best leave-one-fly-out AUC ($K = 10$), and the model was refitted on all development starts and frozen. Starts already lost by step $K$ were excluded.
 
 \subsection{Confirmatory tests}
-\emph{P2-H1, H3} \citep{prereg2026b}: the 18 clean neuron-gain networks were perturbed towards each other version at $s\in\{0.01,0.02,0.05\}$ (primary 0.02 for H1, 0.05 for H3). H1 required median $r\ge0.80$ and slope 0.7--1.3; H3 required AUC $\ge0.70$. \emph{P2-H2}: the frozen drift predictor was correlated with post-refit 200-step error over 108 units and compared with wiring distance and $\|\Delta W\|_F$ (Holm), requiring $\rho\ge0.50$, superiority and wins in three of four held-out flies. \emph{Addendum B} \citep{prereg2026c}: after a training gate ($\ge$8 of 10 fits with gain $\ge0.90$ and a flat curve), each integration network was transferred zero-shot; HB1 compared 200-step hold error with hold-trained networks of the same wirings, seeds and noise, over 10 unordered pairs (exact one-sided sign-flip test; $p<0.05$ and median $\ge10^\circ$). \emph{P3} \citep{prereg2026d}: the frozen early-warning model was applied without change to 21 noise-trained hold networks and the 10 integration networks (velocity 0) at $s\in\{0.02,0.05,0.2,1\}$; the primary score $1-P(\text{intact})$ required AUC $\ge0.75$ with at least 100 loss events; the type-specific criteria were 0.80 (runaway) and 0.75 (collapse). Confirmatory scripts were committed before execution.
+\emph{P2-H1, H3} \citep{prereg2026b}: 18 clean neuron-gain networks were perturbed towards their other version at $s\in\{0.01,0.02,0.05\}$ (primary 0.02 for H1, 0.05 for H3). H1 required median $r\ge0.80$ and slope 0.7--1.3; H3 required AUC $\ge0.70$. \emph{P2-H2}: a frozen predictor of drift was correlated against the error after 200 steps of post-refit on 108 units and compared against wiring distance and $\|\Delta W\|_F$ (Holm), requiring $\rho\ge0.50$, superiority and wins in three of four held-out flies. \emph{Addendum B} \citep{prereg2026c}: after a training gate ($\ge$8 of 10 fits with gain $\ge0.90$ and a flat curve), each integration network was transferred zero-shot; HB1 compared 200-step hold error with hold-trained networks of the same wirings, seeds and noise, over 10 unordered pairs (exact one-sided sign-flip test; $p<0.05$ and median $\ge10^\circ$). \emph{P3} \citep{prereg2026d}: a frozen early-warning model was applied, unaltered, to 21 noise-trained hold networks and the 10 integration networks (velocity 0) at $s\in\{0.02,0.05,0.2,1\}$; the primary score $1-P(\text{intact})$ required AUC $\ge0.75$ with at least 100 loss events; for the types the thresholds were 0.80 (runaway) and 0.75 (collapse). Confirmatory scripts were committed before execution
 
 \subsection{Fly data}
-For \citet{noorman2024} (ten flies, five 20-min trials, flies walking or standing in darkness as described there), the mean squared change of the bump--heading offset in standing bouts ($\ge$300~ms) was fitted as $2Dt+c$; bump width was the full width at half maximum of the ellipsoid-body profile rebinned to 45$^\circ$ sectors during standing. Model widths used settled EPG activity binned by glomerulus. Peak-to-baseline ratios are reported per signal only, because fluorescence and model activity have different baselines.
+For \citet{noorman2024} (ten flies, five 20-min trials each, walking or standing in darkness as described there), the mean squared change in the offset between bump and heading during standing bouts ($\ge$300~ms) was fitted as $2Dt+c$; bump width was the full width at half maximum of the ellipsoid-body profile rebinned to 45$^\circ$ sectors during standing. The width of model bump profiles was based on steady-state model EPG activity binned by glomerulus. Only signal peak-to-baseline ratios are reported, since fluorescence and model activity have different baselines.
 
 \subsection{Statistics}
-The analysis unit is the trained network, nested in wiring versions and flies. Pair-level tests use exact permutation over unordered pairs; intervals for confirmatory summaries are bootstraps over whole source flies (2,000 draws). Fly-level tests with four flies cannot reach $p<0.0625$. Exploratory statistics are uncorrected and labelled; no equivalence is inferred from non-significant tests.
+The focus of the analyses is the network learnt, in wiring realisations and flies. Pairwise tests use exact permutations over the unordered pairs; intervals for confirmatory summaries are bootstraps over whole source flies (2,000 draws). Fly-level tests with four flies cannot reach $p<0.0625$. The exploratory stats are uncorrected, and hence labelled; no equivalence is deduced from non-significant results.
 
 \subsection{Preregistrations and deviations}
-Four registrations apply: P1 (doi:10.5281/zenodo.23382486; P1-H1--H5 of the earlier version; \citealp{prereg2026}), P2 (doi:10.5281/zenodo.24757568; P2-H1--H3; \citealp{prereg2026b}), Addendum B (doi:10.5281/zenodo.24802162; HB1, HB2; \citealp{prereg2026c}) and P3 (doi:10.5281/zenodo.24908545; P3-H1--H3; \citealp{prereg2026d}). Deviations:
+There are four relevant registrations: P1  (doi:10.5281/zenodo.23382486; P1-H1--H5 of the earlier version; \citealp{prereg2026}), P2 (doi:10.5281/zenodo.24757568; P2-H1--H3; \citealp{prereg2026b}), Addendum B (doi:10.5281/zenodo.24802162; HB1, HB2; \citealp{prereg2026c}) and P3 (doi:10.5281/zenodo.24908545; P3-H1--H3; \citealp{prereg2026d}). Deviations:
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
-\item The P2 file deposited on Zenodo is labelled DRAFT and lacks the scripts commit (2bc747d).
-\item The P2-H2 baseline comparison was clarified before any H2 data were computed (af1c326).
-\item Statistical decisions assigned to N.T.N.\ were delegated to M.A.A.Y.
-\item Drift check 1 failed; the method was revised before P2.
-\item A coarse-ring pilot was stopped by its pre-set rule.
-\item The integration pilot declared final missed its flatness rule narrowly in one fit; the protocol was lengthened, without relaxing the rule, before any transfer data, and merged into Addendum B.
-\item A budget-matched comparator for Addendum B was not run.
+\item The P2 file uploaded on Zenodo is marked as DRAFT and does not include the scripts commit (2bc747d).
+\item Before any H2 data was generated, the P2-H2 baseline versus af1c326 was compared and clarified.
+\item Decisions on statistics assigned to N.T.N.\ were carried out by M.A.A.Y.
+\item The check for drift 1 was not successful; the procedure was updated prior to P2.
+\item A pilot with coarse ring was stopped by a stopping criterion.
+\item The pilot integration declared final just missed its flatness criterion in one fit; its prescription was extended, and not relaxed, prior to transfer data, in Addendum B.
+\item A pilot with matching budget to Addendum B was not performed.
 \end{enumerate}
 
 \subsection{Data and code availability}
-Connectomes are available from FlyWire Codex and neuPrint; fly imaging from \citet{noorman2024} and DANDI 000289. Code, extracted connectomes, trained networks, frozen models, all result tables and figure scripts are at \url{https://github.com/donti507/chessfly} (\texttt{new\_study/}).
+Connectomes are available from FlyWire Codex and neuPrint; fly imaging from \citet{noorman2024} and DANDI 000289. Code, extracted connectomes, trained networks, frozen models, all result tables and figure scripts are at \url{https://github.com/donti507/chessfly} (\texttt{new\_study/}). The exploratory whole-brain analysis (Supplementary Note~S2) used NeuroOS \citep{neuroos2026}; its reports, checksums and the script that builds the summary tables are in \url{https://github.com/donti507/neuroos} (\texttt{results/l4\_shiu/}, \texttt{docs/L4\_RESULTS.md}; commit \texttt{95ad22f}).
 
 \subsection{Use of AI tools and author contributions}
-The authors used AI assistants (Anthropic's Claude; OpenAI Codex) for code development, analysis support, literature search and drafting. All analyses, results and text were checked by the authors, who take full responsibility for the content.
+AI-powered assistants (Anthropic's Claude; OpenAI Codex) were employed by the authors in coding, analysis, literature searching and writing, but all data, analyses and text in this article have been validated and are the responsibility of the named authors.
 
-\bibliographystyle{plainnat}
-\bibliography{references_verified}
+% Bibliography pasted in (generated by BibTeX/plainnat from references_verified.bib).
+% Edit references here; changes to the .bib no longer affect the PDF.
+% To go back to the .bib: delete the whole bibliography environment below and uncomment:
+% \bibliographystyle{plainnat}
+% \bibliography{references_verified}
+\begin{thebibliography}{33}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Basnak et~al.(2025)Basnak, Kutschireiter, Okubo, Chen, Gorelik,
+  Drugowitsch, and Wilson]{basnak2025}
+Melanie~A. Basnak, Anna Kutschireiter, Tatsuo~S. Okubo, Albert Chen, Pavel
+  Gorelik, Jan Drugowitsch, and Rachel~I. Wilson.
+\newblock Multimodal cue integration and learning in a neural representation of
+  head direction.
+\newblock \emph{Nature Neuroscience}, 28\penalty0 (8):\penalty0 1729--1740,
+  2025.
+\newblock \doi{10.1038/s41593-024-01823-z}.
+
+\bibitem[Bates et~al.(2026)Bates, Phelps, Kim, et~al.]{bates2025banc}
+Alexander~S. Bates, Jasper~S. Phelps, Minsu Kim, et~al.
+\newblock Distributed control circuits across a brain-and-cord connectome.
+\newblock \emph{Nature}, 2026.
+\newblock \doi{10.1038/s41586-026-10735-w}.
+
+\bibitem[Beiran and Litwin-Kumar(2025)]{beiran2025}
+M.~Beiran and A.~Litwin-Kumar.
+\newblock Prediction of neural activity in connectome-constrained recurrent
+  networks.
+\newblock \emph{Nature Neuroscience}, 28:\penalty0 2561, 2025.
+
+\bibitem[Berg et~al.(2026)Berg, Beckett, Costa, et~al.]{berg2026}
+Stuart Berg, Isabella~R. Beckett, Marta Costa, et~al.
+\newblock Sexual dimorphism in the complete {Drosophila} male central nervous
+  system connectome.
+\newblock \emph{Cell}, 189\penalty0 (18):\penalty0 5504--5526, 2026.
+\newblock \doi{10.1016/j.cell.2026.08.015}.
+
+\bibitem[Biswas et~al.(2024)Biswas, Stanoev, Romani, and
+  Fitzgerald]{biswas2024}
+T.~Biswas, A.~Stanoev, S.~Romani, and J.~E. Fitzgerald.
+\newblock From the fly connectome to exact ring attractor dynamics.
+\newblock bioRxiv 2024.11.01.621596 (v2), 2024.
+\newblock Preprint.
+
+\bibitem[Buhmann et~al.(2021)Buhmann, Sheridan, Gerhard, Krause, Nguyen,
+  Heinrich, Schlegel, Lee, Wilson, Saalfeld, Jefferis, Bock, Turaga, Cook, and
+  Funke]{buhmann2021}
+Julia Buhmann, Arlo Sheridan, Stephan Gerhard, Renate Krause, Tri Nguyen,
+  Larissa Heinrich, Philipp Schlegel, Wei-Chung~Allen Lee, Rachel Wilson,
+  Stephan Saalfeld, Gregory Jefferis, Davi Bock, Srinivas Turaga, Matthew Cook,
+  and Jan Funke.
+\newblock Automatic detection of synaptic partners in a whole-brain
+  {Drosophila} electron microscopy data set.
+\newblock \emph{Nature Methods}, 18\penalty0 (7):\penalty0 771--774, 2021.
+
+\bibitem[Dorkenwald et~al.(2024)Dorkenwald, Matsliah, Sterling,
+  et~al.]{dorkenwald2024}
+Sven Dorkenwald, Arie Matsliah, Amy~R. Sterling, et~al.
+\newblock Neuronal wiring diagram of an adult brain.
+\newblock \emph{Nature}, 634:\penalty0 124--138, 2024.
+\newblock \doi{10.1038/s41586-024-07558-y}.
+
+\bibitem[Duan et~al.(2025)Duan, Dong, and Fiete]{duan2025}
+S.~Duan, L.~L. Dong, and I.~R. Fiete.
+\newblock From synapses to dynamics: Obtaining function from structure in a
+  connectome constrained model of the head direction circuit.
+\newblock In \emph{Advances in Neural Information Processing Systems 38}, pages
+  142300--142327, 2025.
+
+\bibitem[Eckstein et~al.(2024)Eckstein, Bates, Champion, et~al.]{eckstein2024}
+Nils Eckstein, Alexander~Shakeel Bates, Andrew Champion, et~al.
+\newblock Neurotransmitter classification from electron microscopy images at
+  synaptic sites in {Drosophila melanogaster}.
+\newblock \emph{Cell}, 187\penalty0 (10):\penalty0 2574--2594, 2024.
+\newblock \doi{10.1016/j.cell.2024.03.016}.
+
+\bibitem[Green et~al.(2017)Green, Adachi, Shah, Hirokawa, Magani, and
+  Maimon]{green2017}
+J.~Green, A.~Adachi, K.~K. Shah, J.~D. Hirokawa, P.~S. Magani, and G.~Maimon.
+\newblock A neural circuit architecture for angular integration in
+  {Drosophila}.
+\newblock \emph{Nature}, 546:\penalty0 101--106, 2017.
+
+\bibitem[Hulse et~al.(2021)Hulse, Haberkern, Franconville, et~al.]{hulse2021}
+B.~K. Hulse, H.~Haberkern, R.~Franconville, et~al.
+\newblock A connectome of the {Drosophila} central complex reveals network
+  motifs suitable for flexible navigation and context-dependent action
+  selection.
+\newblock \emph{eLife}, 10:\penalty0 e66039, 2021.
+
+\bibitem[Hulse et~al.(2026)Hulse, Aneesh, Romani, Jayaraman, and
+  Hermundstad]{hulse2026}
+B.~K. Hulse, P.~B. Aneesh, S.~Romani, V.~Jayaraman, and A.~M. Hermundstad.
+\newblock Hidden symmetries in network connectivity support ring attractor
+  dynamics in the fly's neural compass.
+\newblock bioRxiv, doi:10.64898/2026.05.18.725766 (v1), 2026.
+\newblock Preprint.
+
+\bibitem[Kim et~al.(2017)Kim, Rouault, Druckmann, and Jayaraman]{kim2017}
+S.~S. Kim, H.~Rouault, S.~Druckmann, and V.~Jayaraman.
+\newblock Ring attractor dynamics in the {Drosophila} central brain.
+\newblock \emph{Science}, 356:\penalty0 849--853, 2017.
+
+\bibitem[Kopel(2026)]{kopel2026}
+Eran Kopel.
+\newblock Necessary conditions for a self-reading loop: a hypothesis with
+  model-dependent indicators, tested on fly connectomes.
+\newblock arXiv:2611.23320v2, 2026.
+\newblock Preprint; diffusion estimate in the supplement, re-derived from
+  Seelig and Jayaraman (2015).
+
+\bibitem[Lappalainen et~al.(2024)Lappalainen, Tschopp, Prakhya,
+  et~al.]{lappalainen2024}
+J.~K. Lappalainen, F.~D. Tschopp, S.~Prakhya, et~al.
+\newblock Connectome-constrained networks predict neural activity across the
+  fly visual system.
+\newblock \emph{Nature}, 634:\penalty0 1132--1140, 2024.
+
+\bibitem[Noorman et~al.(2024)Noorman, Hulse, Jayaraman, Romani, and
+  Hermundstad]{noorman2024}
+M.~Noorman, B.~K. Hulse, V.~Jayaraman, S.~Romani, and A.~M. Hermundstad.
+\newblock Maintaining and updating accurate internal representations of
+  continuous variables with a handful of neurons.
+\newblock \emph{Nature Neuroscience}, 27:\penalty0 2207--2217, 2024.
+
+\bibitem[Okuno et~al.(2025)]{okuno2025}
+T.~Okuno et~al.
+\newblock Functional connectivity, structural connectivity, and
+  inter-individual variability in {Drosophila melanogaster}.
+\newblock \emph{eLife}, 14:\penalty0 RP107990, 2025.
+\newblock \doi{10.7554/eLife.107990.2}.
+\newblock Reviewed preprint, version 2.
+
+\bibitem[Plaza et~al.(2022)Plaza, Clements, Dolafi, Umayam, Neubarth, Scheffer,
+  and Berg]{plaza2022}
+S.~M. Plaza, J.~Clements, T.~Dolafi, L.~Umayam, N.~N. Neubarth, L.~K. Scheffer,
+  and S.~Berg.
+\newblock {neuPrint}: An open access tool for {EM} connectomics.
+\newblock \emph{Frontiers in Neuroinformatics}, 16:\penalty0 896292, 2022.
+
+\bibitem[S{\'a}godi et~al.(2024)S{\'a}godi, Mart{\'\i}n-S{\'a}nchez,
+  Sok{\'o}{\l}, and Park]{sagodi2024}
+{\'A}bel S{\'a}godi, Guillermo Mart{\'\i}n-S{\'a}nchez, Piotr Sok{\'o}{\l}, and
+  Il~Memming Park.
+\newblock Back to the continuous attractor.
+\newblock In \emph{Advances in Neural Information Processing Systems 37}, 2024.
+\newblock \doi{10.52202/079017-2136}.
+
+\bibitem[Scheffer(2025)]{scheffer2025}
+Louis~K. Scheffer.
+\newblock Synapse detection efficiency in {EM} {Drosophila} connectomics.
+\newblock bioRxiv 2025.10.16.682869, 2025.
+\newblock Preprint.
+
+\bibitem[Scheffer et~al.(2020)Scheffer, Xu, Januszewski, et~al.]{scheffer2020}
+Louis~K. Scheffer, C.~Shan Xu, Michal Januszewski, et~al.
+\newblock A connectome and analysis of the adult {Drosophila} central brain.
+\newblock \emph{eLife}, 9:\penalty0 e57443, 2020.
+\newblock \doi{10.7554/eLife.57443}.
+
+\bibitem[Schlegel et~al.(2024)Schlegel, Yin, Bates, et~al.]{schlegel2024}
+Philipp Schlegel, Yijie Yin, Alexander~S. Bates, et~al.
+\newblock Whole-brain annotation and multi-connectome cell typing of
+  {Drosophila}.
+\newblock \emph{Nature}, 634:\penalty0 139--152, 2024.
+\newblock \doi{10.1038/s41586-024-07686-5}.
+
+\bibitem[Seelig and Jayaraman(2015)]{seelig2015}
+J.~D. Seelig and V.~Jayaraman.
+\newblock Neural dynamics for landmark orientation and angular path
+  integration.
+\newblock \emph{Nature}, 521:\penalty0 186--191, 2015.
+
+\bibitem[Seung(1996)]{seung1996}
+H.~Sebastian Seung.
+\newblock How the brain keeps the eyes still.
+\newblock \emph{Proceedings of the National Academy of Sciences USA},
+  93\penalty0 (23):\penalty0 13339--13344, 1996.
+\newblock \doi{10.1073/pnas.93.23.13339}.
+
+\bibitem[Shiu et~al.(2024)Shiu, Sterne, Spiller, et~al.]{shiu2024}
+P.~K. Shiu, G.~R. Sterne, N.~Spiller, et~al.
+\newblock A {Drosophila} computational brain model reveals sensorimotor
+  processing.
+\newblock \emph{Nature}, 634:\penalty0 210--219, 2024.
+
+\bibitem[Turner-Evans et~al.(2017)Turner-Evans, Wegener, Rouault, Franconville,
+  Wolff, Seelig, Druckmann, and Jayaraman]{turnerevans2017}
+D.~Turner-Evans, S.~Wegener, H.~Rouault, R.~Franconville, T.~Wolff, J.~D.
+  Seelig, S.~Druckmann, and V.~Jayaraman.
+\newblock Angular velocity integration in a fly heading circuit.
+\newblock \emph{eLife}, 6:\penalty0 e23496, 2017.
+
+\bibitem[Yad(2026{\natexlab{a}})]{neuroos2026}
+Md~Ali~Ashraf Yad.
+\newblock {NeuroOS}: robustness reports for connectome-constrained models.
+\newblock Software, \url{https://github.com/donti507/neuroos}; v0.2.0, Zenodo,
+  doi:10.5281/zenodo.25244688, 2026{\natexlab{a}}.
+
+\bibitem[Yad(2026{\natexlab{b}})]{prereg2026}
+Md~Ali~Ashraf Yad.
+\newblock Preregistration: Natural versus artificial rewiring of the
+  {Drosophila} head-direction connectome.
+\newblock Zenodo, doi:10.5281/zenodo.23382486, 2026{\natexlab{b}}.
+
+\bibitem[Yad and Nabila(2026{\natexlab{a}})]{prereg2026b}
+Md~Ali~Ashraf Yad and Nazifa~Tabassum Nabila.
+\newblock Preregistration v2: a linear-response theory of drift under real
+  connectome reconstruction differences.
+\newblock Zenodo, doi:10.5281/zenodo.24757568, 2026{\natexlab{a}}.
+
+\bibitem[Yad and Nabila(2026{\natexlab{b}})]{prereg2026c}
+Md~Ali~Ashraf Yad and Nazifa~Tabassum Nabila.
+\newblock Preregistration v2, addendum b: transfer of turn-integrating networks
+  (fly compass connectome).
+\newblock Zenodo, doi:10.5281/zenodo.24802162, 2026{\natexlab{b}}.
+
+\bibitem[Yad and Nabila(2026{\natexlab{c}})]{prereg2026d}
+Md~Ali~Ashraf Yad and Nazifa~Tabassum Nabila.
+\newblock Preregistration {P3}: early-warning predictor of bump loss (fly
+  compass connectome).
+\newblock Zenodo, doi:10.5281/zenodo.24908545, 2026{\natexlab{c}}.
+
+\bibitem[Yad and Nabila(2026{\natexlab{d}})]{v2paper}
+Md~Ali~Ashraf Yad and Nazifa~Tabassum Nabila.
+\newblock Reconstruction differences rival individual differences in the fly
+  compass connectome and break trained circuit models.
+\newblock arXiv:2610.29205v2, 2026{\natexlab{d}}.
+
+\bibitem[Yu et~al.(2025)Yu, Bae, Matsliah, Dorkenwald, Gager, Hebditch,
+  Silverman, Willie, Willie, Burke, Macrina, Seung, and Murthy]{yu2025}
+Szi-chieh Yu, J.~Alexander Bae, Arie Matsliah, Sven Dorkenwald, Jay Gager,
+  James Hebditch, Ben Silverman, Kyle~Patrick Willie, Ryan Willie, Austin
+  Burke, Thomas Macrina, H.~Sebastian Seung, and Mala Murthy.
+\newblock New synapse detection in the whole-brain connectome of {Drosophila}.
+\newblock bioRxiv 2025.07.11.664377, 2025.
+\newblock Preprint.
+
+\end{thebibliography}
 
 % ===================================================================
 \clearpage
@@ -308,8 +556,8 @@ The authors used AI assistants (Anthropic's Claude; OpenAI Codex) for code devel
 
 \begin{table}[H]
 \centering\footnotesize
-\caption{\textbf{Claims of the earlier version and of this work.}}
-\label{tab:claims}
+\caption{\textbf{Claims of the earlier version and of this work.}}\label{tab:claims}
+
 \begin{tabular}{@{}p{0.3cm}p{4.6cm}p{2.6cm}p{7.2cm}@{}}
 \toprule
 \# & Claim & Status & Evidence \\
@@ -327,6 +575,51 @@ The authors used AI assistants (Anthropic's Claude; OpenAI Codex) for code devel
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection*{Note S2. Exploratory test in an untrained whole-brain model}
+\textbf{Status: exploratory; not preregistered.} We used the leaky integrate-and-fire model of \citet{shiu2024} (code commit \texttt{91bdd1e})with the Fly Wire v783 connectome and its default parameters, stimulating sugar gustatory receptor neurons with Poisson input at 200~Hz. Of the 21 sugar neurons used originally (identified in v630), 16 were present in v783 and were used; absolute rates therefore differ from the published values, but every comparison is between runs of the same model. Readout was mean MN9 firing rate. Both perturbed and baseline runs shared the seed of the input (paired design), for the unperturbed case the difference was by definition zero. A reference margin of 2.2~Hz was the 95th percentile of rate differences between the v630 and v783 connectomes in the unperturbed model
+
+\emph{Synapse loss.} For each synapse there was an independent probability $p$ (binomial thinning of synapse counts), either leaving the weights unchanged (plain) or scaling the surviving weights by  $1/p$ (rescaled), thereby conserving mean total input. Four draws per $p$, 20 trials each.
+
+\emph{Transmitter labels.} Neuronal labels were taken as the predicted transmitters in the Fly Wire dataset \citep{schlegel2024}. In each draw, each neuron's label was wrong with a probability by transmitter (acetylcholine 3\%, GABA and glutamate 8\%, serotonin 65\%), informed by the reported 94\% per-neuron accuracy \citep{eckstein2024}; the targets of the changes were conditional on these probabilities. Changing the label of a neuron thus only reversed its output sign if that change of label was from an excitatory transmitter (acetylcholine) to an inhibitory one (GABA or glutamate), or vice versa; otherwise, the sign remained the same. In each draw, on average around 7,700 neurons had their labels changed and around 4,100 of those neurons (2.9\%) changed output sign. There were eight draws, each with 20 trials. Neurons that might produce single neuron effects were chosen as those having the strongest one- and two-step pathways to MN9 from the sugar neurons; each neuron in these sets was tested by flipping its output sign alone (discovery: one draw, 10 trials; replication: eight paired draws, 10 trials).
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{\textbf{Random synapse loss in the whole-brain model} (MN9 rate, mean over four draws; change mean $\pm$ SD).}
+\label{tab:s2sweep}
+\begin{tabular}{rcccc}
+\toprule
+Synapses kept & Plain (Hz) & Plain change & Rescaled (Hz) & Rescaled change \\
+\midrule
+100\% & 72.1 & $0.0$ & -- & -- \\
+95\% & 68.0 & $-4.1 \pm 2.5$ & 71.4 & $-0.7 \pm 2.9$ \\
+90\% & 65.5 & $-6.6 \pm 2.6$ & 70.7 & $-1.4 \pm 2.2$ \\
+80\% & 51.0 & $-21.1 \pm 1.3$ & 72.7 & $+0.6 \pm 3.6$ \\
+70\% & 13.7 & $-58.4 \pm 7.3$ & 72.0 & $-0.1 \pm 4.6$ \\
+50\% & 0.1 & $-72.0 \pm 1.4$ & 73.1 & $+1.0 \pm 2.9$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{\textbf{Transmitter-label errors in the whole-brain model} (MN9 change, Hz).}
+\label{tab:s2nt}
+\begin{tabular}{p{0.34\linewidth}p{0.24\linewidth}p{0.32\linewidth}}
+\toprule
+Perturbation & Change & Notes \\
+\midrule
+Realistic label errors (8 draws) & $-16.3 \pm 25.5$ & lower in 7 of 8 draws; range $+23$ to $-68$ \\
+Invert DNge031 only (8 draws) & $+38.8 \pm 2.0$ ($+54\%$) & GABA predicted, confidence 0.50; no known transmitter; all draws $+36$ to $+42$ \\
+Invert CB0051 only (8 draws) & $-9.5 \pm 2.5$ ($-13\%$) & acetylcholine predicted, confidence 0.60; no known transmitter; all draws lower \\
+Other 9 candidates (1 draw) & $-1.9$ to $+4.4$ & within the spread of paired runs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These results concern one pathway of one untrained model and are not evidence about the biological circuit. Whether DNge031 and CB0051 use the predicted transmitters is an experimental question.
+
+
 
 \begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{S1}\caption{\textbf{Seed spread} of transplant error per pair, by training-noise level.}\end{figure}
 \begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{S2}\caption{\textbf{Dependence-aware statistics}: naive vs.\ permutation and cluster-bootstrap results.}\end{figure}
