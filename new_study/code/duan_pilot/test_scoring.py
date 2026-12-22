@@ -124,3 +124,21 @@ class ScoringTests(unittest.TestCase):
         tgt["types"][-1] = "ER"
         with self.assertRaises(ValueError):
             s.alignment(src, tgt)
+
+
+class SettleScanTests(unittest.TestCase):
+    def test_seed_and_pooled_rates_from_overlapping_windows(self):
+        from duan_pilot import settle_scan
+        # The excursion at 21 only affects settle 20. Step 350 only affects 150.
+        first = np.tile(BUMP, (351, 2, 1))
+        second = first.copy()
+        first[21, 0] *= 3
+        second[350] *= 3
+        finite = np.ones(first.shape[:2], dtype=bool)
+        report = settle_scan.summarize([(0, first, finite), (1, second, finite)], ANGLES)
+        rates = report.set_index(["seed", "settle_steps"]).exclusion_rate
+        self.assertEqual(len(rates), 12)
+        for seed, expected in [(0, [.5, 0, 0, 0]), (1, [0, 0, 0, 1]),
+                               ("all", [.25, 0, 0, .5])]:
+            self.assertEqual([rates.loc[seed, offset] for offset in (20, 50, 100, 150)],
+                             expected)
