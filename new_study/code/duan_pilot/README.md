@@ -10,14 +10,17 @@ uses the 200-step ChessFly X1 horizon. No pilot results are bundled.
 
 Attach a checkout of this PR as a Kaggle input, retaining the network ZIP.
 Select CPU. The cell uses the notebook Python environment with JAX, NumPy,
-SciPy, pandas and Matplotlib installed. **Running this cell trains all ten fits.**
+SciPy, pandas and Matplotlib installed. The cell runs seed 0 as a smoke test.
+Set `seeds = 10` for the full run. Omitting `--seeds` also defaults to 10.
 
 ```python
 from pathlib import Path
 import subprocess, sys
 [runner] = Path("/kaggle/input").glob("**/new_study/code/duan_pilot/runner.py")
-out = Path("/kaggle/working/duan_pilot")
-subprocess.run([sys.executable, "-O", "-m", "duan_pilot.runner", "--out", str(out)],
+seeds = 1
+out = Path(f"/kaggle/working/duan_pilot_{seeds}")
+subprocess.run([sys.executable, "-O", "-m", "duan_pilot.runner",
+                "--seeds", str(seeds), "--out", str(out)],
                cwd=runner.parents[1], check=True)
 ```
 
@@ -26,7 +29,7 @@ From `new_study/code`, run only the synthetic scoring tests with
 
 ## Design
 
-- Fit seeds 0 through 9. Use 32 equally spaced cues per seed, paired across
+- Fit consecutive seeds starting at 0. Use 32 equally spaced cues per seed, paired across
   all four conditions. Transfer the six-type parameters without refitting.
   The supplied drop script masked whole edges. Here each synapse is removed
   independently with probability 0.1, retaining the training normalization.
