@@ -28,15 +28,15 @@ def load_networks(archive, output):
     return [pilot.load(name, output / "networks") for name in ("hemibrain", "fafb")]
 
 
-def evaluate(params, net, cues, transform=None):
+def evaluate(params, net, cues, settle, transform=None):
     mirror = False
     if transform is not None:
         mirror = transform["mirrored"]
         cues = (cues - transform["rotation_rad"]) * (-1 if mirror else 1)
-    states, finite = pilot.run(params, net, jnp.asarray(cues), t_hold=LONG_STEPS, trace=True)
-    # Last cued state is time zero. Evaluation never changes the training horizon.
+    states, finite = pilot.run(params, net, jnp.asarray(cues), t_hold=settle + LONG_STEPS, trace=True)
+    # Keep the last cued state for the cue-off diagnostic. Scoring offsets time zero.
     start = pilot.T_CUE - 1
-    return scoring.measure(states[start:], net["angles"], finite[start:], mirror)
+    return scoring.measure(states[start:], net["angles"], finite[start:], mirror, settle=settle)
 
 
 def main():
@@ -45,7 +45,11 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seeds", type=int, default=10,
                         help="Number of seeds starting at 0 (default: 10)")
+    parser.add_argument("--settle", type=int, default=20,
+                        help="Uncued steps before the 200-step window (default: 20, legacy: 0)")
     args = parser.parse_args()
+    if args.settle < 0:
+        parser.error("--settle must be nonnegative")
     if args.seeds < 1:
         parser.error("--seeds must be a positive integer")
     if jax.default_backend() != "cpu":
@@ -62,16 +66,16 @@ def main():
     for seed in range(args.seeds):
         params, _ = pilot.train(hb, seed, iters=1500)
         rng_drop, rng_shuffle = map(np.random.default_rng, np.random.SeedSequence(seed).spawn(2))
-        controls = evaluate(params, hb, cues)
+        controls = evaluate(params, hb, cues, args.settle)
         conditions = {
             OWN: controls,
-            "swap_fafb_no_refit": evaluate(params, fa, cues, check),
-            "hemibrain_drop10pct": evaluate(params, swap.drop(hb, .10, rng_drop), cues),
-            SHUFFLE: evaluate(params, swap.shuffle(hb, rng_shuffle), cues),
+            "swap_fafb_no_refit": evaluate(params, fa, cues, args.settle, check),
+            "hemibrain_drop10pct": evaluate(params, swap.drop(hb, .10, rng_drop), cues, args.settle),
+            SHUFFLE: evaluate(params, swap.shuffle(hb, rng_shuffle), cues, args.settle),
         }
         for name, items in conditions.items():
             for i, cue in enumerate(cues):
-                rows.append(dict(seed=seed, condition=name, start=i, cue_rad=cue,
+                rows.append(dict(seed=seed, condition=name, start=i, cue_rad=cue, settle_steps=args.settle,
                                  **scoring.score(items[i], controls[i])))
     frame = pd.DataFrame(rows)
     summary = scoring.summarize(frame)

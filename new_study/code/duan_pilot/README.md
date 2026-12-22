@@ -4,7 +4,10 @@ This is a rebuild of a sigmoid hold model. The uploaded scripts in
 `original/` and historical `PILOT_NOTES.md` document the old pilot only.
 The active code retains the supplied training objective, 20 cue steps, 180
 training hold steps and 1,500 Adam updates per hemibrain fit. The evaluation
-uses the 200-step ChessFly X1 horizon. No pilot results are bundled.
+allows 20 uncued settling steps by default. The state after step 20 is
+time zero for both norm and heading. ChessFly X1 then scores uncued steps
+21 through 220. Use `--settle 0` to reproduce the original cue-off baseline
+and score steps 1 through 200. Training and classification are unchanged.
 
 ## Kaggle CPU cell
 
@@ -18,9 +21,10 @@ from pathlib import Path
 import subprocess, sys
 [runner] = Path("/kaggle/input").glob("**/new_study/code/duan_pilot/runner.py")
 seeds = 1
-out = Path(f"/kaggle/working/duan_pilot_{seeds}")
+settle = 20
+out = Path(f"/kaggle/working/duan_pilot_{seeds}_settle{settle}")
 subprocess.run([sys.executable, "-O", "-m", "duan_pilot.runner",
-                "--seeds", str(seeds), "--out", str(out)],
+                "--seeds", str(seeds), "--settle", str(settle), "--out", str(out)],
                cwd=runner.parents[1], check=True)
 ```
 
@@ -48,14 +52,17 @@ From `new_study/code`, run only the synthetic scoring tests with
   peak-aligned shape comparison against the same seed/start's control endpoint.
   Perturbations on hemibrain retain the unperturbed anatomical coordinates.
 - In `results.csv` each seed, condition and cue has a row, even if excluded.
-  The denominator is that trajectory's rectified EPG norm at the final cued
-  state. `control_lost200` records a zero starting norm or any ratio outside
+  `settle_steps` records the offset. `cue_off_norm` retains the last cued
+  norm. The denominator is `start_norm`, the rectified EPG norm at time zero.
+  `min_epg_norm_ratio` and `max_epg_norm_ratio` cover only the next 200 steps,
+  excluding time zero and settling. Both are blank if no ratio is finite.
+  Non-finite ratios still trigger loss. `control_lost200` records a zero starting norm or any ratio outside
   [0.5, 2] or non-finite during steps 1 through 200. Exclude these controls
   and non-intact control endpoints. Keep the raw X1 endpoint class and
   report non-finite outcomes as runaway. A recovered target retains its
   endpoint class but contributes no drift. A missing control profile makes
   shape uninterpretable, and the pair is excluded.
-- `drift_deg` is wrapped endpoint minus cue-off heading in the native frame.
+- `drift_deg` is wrapped endpoint minus time-zero heading in the native frame.
   `paired_drift_deg` is wrapped target drift in the hemibrain frame minus
   control drift. Both require intact trajectories. `summary.csv` reports
   eligible endpoint counts, exclusion counts, drift sample size and median

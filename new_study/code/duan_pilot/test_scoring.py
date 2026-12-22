@@ -23,6 +23,28 @@ class ScoringTests(unittest.TestCase):
     def setUp(self):
         self.control = measure(trace())
 
+    def test_settle_offset_and_scored_extrema(self):
+        # Cue-off norm 4, transient silence, then a shifted unit bump at step 20.
+        x = np.zeros((221, 1, 16))
+        x[0] = 4 * BUMP
+        x[20:] = np.roll(BUMP, 1)
+        x[21:] *= 1.25
+        x[220] = 1.75 * np.roll(BUMP, 2)
+        finite = np.ones(x.shape[:2], dtype=bool)
+        settled = s.measure(x, ANGLES, finite, settle=20)[0]
+        row = s.score(settled, settled)
+        self.assertFalse(row["excluded_control"])
+        self.assertEqual(row["cue_off_norm"], 4)
+        self.assertEqual(row["start_norm"], 1)
+        self.assertEqual(row["min_epg_norm_ratio"], 1.25)
+        self.assertEqual(row["max_epg_norm_ratio"], 1.75)
+        self.assertAlmostEqual(row["drift_deg"], 22.5)
+        legacy = s.measure(x[:201], ANGLES, finite[:201], settle=0)[0]
+        self.assertTrue(legacy["lost200"])
+        self.assertEqual(legacy["start_norm"], 4)
+        self.assertEqual(legacy["epg_norm_ratio"], 1.25 / 4)
+        self.assertEqual(legacy["min_epg_norm_ratio"], 0)
+
     def test_classes_and_boundaries(self):
         for factor, expected in ((.49, "collapse"), (.5, "intact"), (1., "intact"),
                                  (2., "intact"), (2.01, "runaway"), (np.nan, "runaway")):
