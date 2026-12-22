@@ -1,4 +1,4 @@
-"""Score EPG traces with cue-off at index zero and 200 uncued steps."""
+"""Score EPG traces with cue-off at index zero and a settled 200-step window."""
 from collections import Counter
 
 import numpy as np
@@ -43,19 +43,22 @@ def alignment(source, target):
                 mean_residual_rad=float(np.angle(z)))
 
 
-def measure(trace, angles, finite, mirror=False):
+def measure(trace, angles, finite, mirror=False, *, settle=0):
     """One condition. Arrays are time x start x EPG and time x start."""
     trace = np.asarray(trace)
     angles = np.asarray(angles)
     finite = np.asarray(finite, dtype=bool)
-    if (trace.ndim != 3 or len(trace) != x1.LONG_STEPS + 1
+    if (settle < 0 or trace.ndim != 3 or len(trace) != settle + x1.LONG_STEPS + 1
             or trace.shape[:2] != finite.shape or angles.shape != (trace.shape[2],)):
-        raise ValueError("Expected cue-off plus the full hold for each start")
+        raise ValueError("Expected cue-off, settling and the full hold for each start")
     epg = np.arange(len(angles))
     bins = np.floor((angles % (2*np.pi)) * x1.PROFILE_BINS / (2*np.pi)).astype(int) % x1.PROFILE_BINS
     readout = np.column_stack((np.cos(angles), np.sin(angles)))
     with np.errstate(invalid="ignore", over="ignore"):
         heading, norm = x1.read_heading(trace, epg, readout, 0)
+        cue_off_norm = norm[0]
+        heading, norm = heading[settle:], norm[settle:]
+        trace, finite = trace[settle:], finite[settle:]
         ratio = np.divide(norm[1:], norm[0], where=norm[0] > 0,
                           out=np.full_like(norm[1:], np.nan))
     # X1 simulate_endpoints uses the union of excursions, including recovered ones.
@@ -69,8 +72,13 @@ def measure(trace, angles, finite, mirror=False):
         # Reversing the target profile corrects handedness. X1 peak-aligns rotation.
         if mirror and profile is not None:
             profile = profile[::-1]
+        observed = ratio[:, i]
+        observed = observed[np.isfinite(observed)]
         result.append(dict(profile=profile, diverged=failed, lost200=bool(lost[i]),
-                           cue_off_norm=norm[0, i], epg_norm_ratio=ratio[-1, i],
+                           cue_off_norm=cue_off_norm[i], start_norm=norm[0, i],
+                           min_epg_norm_ratio=observed.min() if observed.size else np.nan,
+                           max_epg_norm_ratio=observed.max() if observed.size else np.nan,
+                           epg_norm_ratio=ratio[-1, i],
                            native_change=changes[i], change=(-1 if mirror else 1)*changes[i]))
     return result
 
@@ -94,7 +102,10 @@ def score(item, control):
     valid = not excluded and metrics["classification"] == "intact" and not item["lost200"]
     return dict(**metrics, control_class=own, control_lost200=control["lost200"],
                 excluded_control=excluded, bump_lost200=item["lost200"],
-                cue_off_norm=item["cue_off_norm"], epg_norm_ratio=item["epg_norm_ratio"],
+                cue_off_norm=item["cue_off_norm"], start_norm=item["start_norm"],
+                min_epg_norm_ratio=item["min_epg_norm_ratio"],
+                max_epg_norm_ratio=item["max_epg_norm_ratio"],
+                epg_norm_ratio=item["epg_norm_ratio"],
                 drift_deg=np.degrees(item["native_change"]) if valid else np.nan,
                 paired_drift_deg=np.degrees(x1.wrap(item["change"] - control["change"]))
                 if valid else np.nan)
