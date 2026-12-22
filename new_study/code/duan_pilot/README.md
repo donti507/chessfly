@@ -31,6 +31,29 @@ subprocess.run([sys.executable, "-O", "-m", "duan_pilot.runner",
 From `new_study/code`, run only the synthetic scoring tests with
 `python -O -m unittest duan_pilot.test_scoring`. They require no JAX or network data.
 
+## Own-hemibrain settling scan
+
+From `new_study/code`, run the following command for the default ten seeds.
+
+```bash
+python -O -m duan_pilot.runner --settle-scan --out settle_scan
+```
+
+For Kaggle, replace `"--settle", str(settle)` in the cell with `"--settle-scan"`,
+set `seeds = 10` and choose a separate output directory. The two timing flags
+are mutually exclusive.
+
+The scan trains once per seed and records one 350-step uncued hemibrain
+trace for the same 32 headings. It uses steps 20, 50, 100 and 150 as separate
+baselines, each followed by exactly 200 scored steps. The existing exclusion
+rule includes any control loss during that window or a non-intact endpoint.
+The scan skips FAFB, alignment, synapse thinning and shuffle.
+
+The terminal shows pooled percentages first, then each seed's percentages.
+`settle_scan.csv` records the same rows with counts and a fractional
+`exclusion_rate`. Each pooled row counts each seed/start once for its offset.
+The scan leaves the regular run's default settling time unchanged.
+
 ## Design
 
 - Fit consecutive seeds starting at 0. Use 32 equally spaced cues per seed, paired across
