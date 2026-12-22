@@ -43,7 +43,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=ARCHIVE)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--seeds", type=int, default=10,
+                        help="Number of seeds starting at 0 (default: 10)")
     args = parser.parse_args()
+    if args.seeds < 1:
+        parser.error("--seeds must be a positive integer")
     if jax.default_backend() != "cpu":
         raise RuntimeError("CPU required")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -55,7 +59,7 @@ def main():
     print(check, flush=True)
     cues = np.linspace(-np.pi, np.pi, 32, endpoint=False)
     rows = []
-    for seed in range(10):
+    for seed in range(args.seeds):
         params, _ = pilot.train(hb, seed, iters=1500)
         rng_drop, rng_shuffle = map(np.random.default_rng, np.random.SeedSequence(seed).spawn(2))
         controls = evaluate(params, hb, cues)
@@ -73,9 +77,10 @@ def main():
     summary = scoring.summarize(frame)
     frame.to_csv(args.out / "results.csv", index=False)
     summary.to_csv(args.out / "summary.csv", index=False)
+    own = frame.loc[frame.condition.eq(OWN), "excluded_control"]
+    print(f"Own-wiring exclusion rate (hemibrain): {own.mean():.2%} "
+          f"({int(own.sum())}/{len(own)} seed/start pairs excluded)")
     print(summary.to_string(index=False))
-    unique = frame.loc[frame.condition.eq(OWN)]
-    print("Excluded seed/start pairs", int(unique.excluded_control.sum()), "of", len(unique))
     # Do not change classifications or reroll a shuffle to force a desired result.
     shuffled = frame.loc[frame.condition.eq(SHUFFLE) & ~frame.excluded_control]
     if shuffled.empty or shuffled.classification.eq("intact").all():
