@@ -142,6 +142,19 @@ def peak_count(profile):
     return int(np.count_nonzero((peaks >= PROFILE_BINS) & (peaks < 2 * PROFILE_BINS)))
 
 
+def classify_endpoint(dead, amp, shape, peaks):
+    """Apply the archived X1 classification in its original priority order."""
+    if dead:
+        return "diverged"
+    if amp < 0.5:
+        return "collapse"
+    if amp > 2:
+        return "runaway"
+    if not np.isfinite(amp) or not np.isfinite(shape) or shape < 0.7 or peaks > 1:
+        return "deformed"
+    return "intact"
+
+
 def analyze_case(ring, target, perturbed, saved, bins):
     state, angle, ratio, low, high, lost, diverged = simulate_endpoints(ring, perturbed)
     observed, control = relative_heading(angle, ring.theta)
@@ -164,16 +177,7 @@ def analyze_case(ring, target, perturbed, saved, bins):
                 peaks = peak_count(profile)
                 if baseline is not None:
                     shape = shape_correlation(profile, baseline)
-            if dead:
-                status = "diverged"
-            elif amp < 0.5:
-                status = "collapse"
-            elif amp > 2:
-                status = "runaway"
-            elif not np.isfinite(amp) or not np.isfinite(shape) or shape < 0.7 or peaks > 1:
-                status = "deformed"
-            else:
-                status = "intact"
+            status = classify_endpoint(dead, amp, shape, peaks)
             rows.append(dict(
                 epg_norm_ratio=amp, control_epg_norm_ratio=ratio[0, start],
                 min_epg_norm_ratio=low[scale_id, start] if np.isfinite(low[scale_id, start]) else np.nan,
