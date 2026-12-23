@@ -12,6 +12,12 @@ def drop(net, frac, rng):
     return dict(net, C=jnp.asarray(remaining.T / counts[counts > 0].mean()))
 
 
+def paired_drop10(net, rng):
+    """Use one binomial draw for both strengths, retaining sign and normalization."""
+    dropped = drop(net, .10, rng)
+    return dropped, dict(dropped, C=dropped["C"] / .90)
+
+
 def shuffle(net, rng):
     # Reassign outgoing projections within each type. Keep postsynaptic
     # identities, cues, transmitter signs and heading readout fixed.
