@@ -36,7 +36,8 @@ def alignment(source, target):
     z = np.mean(np.exp(1j * residual))
     if not np.isfinite(z):
         raise ValueError("Non-finite EPG agreement")
-    return dict(hemibrain_counts=dict(counts[0]), fafb_counts=dict(counts[1]),
+    return dict(target_to_source=pairs.tolist(),
+                hemibrain_counts=dict(counts[0]), fafb_counts=dict(counts[1]),
                 types_match=True, rotation_rad=float(rotation), mirrored=bool(mirror),
                 wiring_correlation=float(correlation), n_pairs=len(matched),
                 distinct_sources=len(np.unique(matched)), circular_agreement=float(abs(z)),
@@ -121,6 +122,6 @@ def summarize(rows):
                           control_lost200=int(group.control_lost200.sum()),
                           eligible=len(eligible), drift_n=int(eligible.drift_deg.count()),
                           **{k: int(counts.get(k, 0)) for k in x1.CLASSES if k != "diverged"},
-                          median_abs_drift_deg=eligible.drift_deg.abs().median(),
-                          median_abs_paired_deg=eligible.paired_drift_deg.abs().median()))
+                          median_abs_drift_deg=eligible.drift_deg.dropna().abs().median(),
+                          median_abs_paired_deg=eligible.paired_drift_deg.dropna().abs().median()))
     return pd.DataFrame(table)
