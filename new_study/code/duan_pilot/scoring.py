@@ -24,10 +24,16 @@ def alignment(source, target):
     if set(counts[0]) != set(counts[1]) or "EPG" not in counts[0]:
         raise ValueError(f"Incompatible cell types: {counts}")
     src, tgt = map(map_input, (source, target))
+    if not all(np.isfinite(d["ang"]).all() for d in (src, tgt)):
+        raise ValueError("Non-finite inferred angles")
     correlation, fit = maps.align(src, tgt)
     if fit is None or not np.isfinite(correlation):
         raise ValueError("No finite wiring alignment")
     rotation, mirror, pairs = fit
+    if (pairs.shape != tgt["fam"].shape or pairs.dtype.kind not in "iu"
+            or np.any(pairs < 0) or np.any(pairs >= len(src["fam"]))
+            or not np.isfinite(rotation)):
+        raise ValueError("Invalid transplant map or rotation")
     if not np.array_equal(src["fam"][pairs], tgt["fam"]):
         raise ValueError("Transplant crossed a cell type")
     epg = tgt["fam"] == "EPG"
@@ -37,7 +43,7 @@ def alignment(source, target):
     if not np.isfinite(z):
         raise ValueError("Non-finite EPG agreement")
     return dict(target_to_source=pairs.tolist(),
-                hemibrain_counts=dict(counts[0]), fafb_counts=dict(counts[1]),
+                hemibrain_counts=dict(counts[0]), target_counts=dict(counts[1]),
                 types_match=True, rotation_rad=float(rotation), mirrored=bool(mirror),
                 wiring_correlation=float(correlation), n_pairs=len(matched),
                 distinct_sources=len(np.unique(matched)), circular_agreement=float(abs(z)),

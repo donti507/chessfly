@@ -1,5 +1,6 @@
 """Explicit CPU entry point. Run as python -O -m duan_pilot.runner from code/."""
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,7 @@ from x1_bumploss_types import LONG_STEPS
 
 ARCHIVE = Path(__file__).resolve().parents[2] / "networks" / "hd_networks_all.zip"
 OWN = "own_hemibrain"
+TARGETS = ("fafb", "mcns", "banc")
 SHUFFLE = "within_type_shuffle"
 
 
@@ -26,6 +28,30 @@ def load_networks(archive, output, names):
             for suffix in ("adjacency.npz", "neurons.csv", "nt.csv"):
                 z.extract(f"networks/{name}/subnetwork_{suffix}", output)
     return [pilot.load(name, output / "networks") for name in names]
+
+
+def prepare_targets(args, hb):
+    targets, checks = {}, {}
+    for name in TARGETS:
+        check = dict(hemibrain_counts=dict(Counter(hb["types"].tolist())))
+        try:
+            net, = load_networks(args.archive, args.out, (name,))
+            net["model"] = args.model
+            check["target_counts"] = dict(Counter(net["types"].tolist()))
+            missing = set(pilot.TYPES) - set(check["target_counts"])
+            check["types_match"] = set(check["target_counts"]) == set(pilot.TYPES)
+            if missing:
+                raise ValueError(f"Missing types: {sorted(missing)}")
+            check.update(scoring.alignment(hb, net))
+        except (ValueError, KeyError, OSError, IndexError, FloatingPointError, np.linalg.LinAlgError) as exc:
+            check.update(status="skipped", reason=str(exc))
+        else:
+            check["status"] = "aligned"
+            targets[name] = net
+        checks[name] = check
+        print(name, {k: v for k, v in check.items() if k != "target_to_source"}, flush=True)
+    (args.out / "alignment.json").write_text(json.dumps(checks, indent=2, allow_nan=False))
+    return targets, checks
 
 
 def hold_trace(params, net, cues, settle):
@@ -46,7 +72,11 @@ def evaluate(params, net, cues, settle, transform=None):
 
 def scan_controls(hb, cues, seeds):
     for seed in range(seeds):
-        params, _ = pilot.train(hb, seed, iters=1500)
+        try:
+            params, _ = pilot.train(hb, seed, iters=1500)
+        except pilot.TrainingFailure as exc:
+            yield seed, None, str(exc)
+            continue
         states, finite = hold_trace(params, hb, cues, max(settle_scan.OFFSETS))
         yield seed, np.asarray(states), np.asarray(finite)
 
@@ -79,26 +109,20 @@ def main():
     if jax.default_backend() != "cpu":
         raise RuntimeError("CPU required")
     args.out.mkdir(parents=True, exist_ok=True)
-    names = ("hemibrain",) if args.settle_scan else ("hemibrain", "fafb")
-    networks = load_networks(args.archive, args.out, names)
-    if any(set(net["types"]) != set(pilot.TYPES) for net in networks):
-        raise ValueError("Expected the six pilot types in each network")
-    for net in networks:
-        net["model"] = args.model
+    hb, = load_networks(args.archive, args.out, ("hemibrain",))
+    if set(hb["types"]) != set(pilot.TYPES):
+        raise ValueError("Expected the six pilot types in hemibrain")
+    hb["model"] = args.model
     cues = np.linspace(-np.pi, np.pi, 32, endpoint=False)
     if args.settle_scan:
-        hb, = networks
         traces = scan_controls(hb, cues, args.seeds)
-        report = settle_scan.summarize(traces, hb["angles"])
+        report = settle_scan.summarize(traces, hb["angles"], args.model)
         report.to_csv(args.out / "settle_scan.csv", index=False)
-        print("Own-hemibrain exclusion rates by settling time and seed")
+        print(f"exploratory | {args.model} own-hemibrain exclusions by settling time and seed")
         print(report.to_string(index=False, formatters={"exclusion_rate": "{:.2%}".format}))
         return
 
-    hb, fa = networks
-    check = scoring.alignment(hb, fa)
-    (args.out / "alignment.json").write_text(json.dumps(check, indent=2, allow_nan=False))
-    print({k: v for k, v in check.items() if k != "target_to_source"}, flush=True)
+    targets, checks = prepare_targets(args, hb)
     rows = []
     failures = {}
     for seed in range(args.seeds):
@@ -108,26 +132,33 @@ def main():
             failures[seed] = str(exc)
             print(f"Model {args.model} seed {seed} training failed: {exc}", flush=True)
             continue
-        transferred = swap.transfer(params, hb, fa, check["target_to_source"])
         rng_drop, rng_shuffle = map(np.random.default_rng, np.random.SeedSequence(seed).spawn(2))
         controls = evaluate(params, hb, cues, args.settle)
-        conditions = {
-            OWN: controls,
-            "swap_fafb_no_refit": evaluate(transferred, fa, cues, args.settle, check),
-            "hemibrain_drop10pct": evaluate(params, swap.drop(hb, .10, rng_drop), cues, args.settle),
-            SHUFFLE: evaluate(params, swap.shuffle(hb, rng_shuffle), cues, args.settle),
-        }
-        for name, items in conditions.items():
+        dropped, rescaled = swap.paired_drop10(hb, rng_drop)
+        conditions = {OWN: ("hemibrain", controls)}
+        for name, net in targets.items():
+            check = checks[name]
+            transferred = swap.transfer(params, hb, net, check["target_to_source"])
+            items = evaluate(transferred, net, cues, args.settle, check)
+            conditions[f"swap_{name}_no_refit"] = (name, items)
+        for condition, net in (("hemibrain_drop10pct", dropped),
+                               ("hemibrain_drop10pct_rescaled", rescaled),
+                               (SHUFFLE, swap.shuffle(hb, rng_shuffle))):
+            conditions[condition] = ("hemibrain", evaluate(params, net, cues, args.settle))
+        for name, (target, items) in conditions.items():
             for i, cue in enumerate(cues):
-                rows.append(dict(model=args.model, seed=seed, condition=name, start=i, cue_rad=cue, settle_steps=args.settle,
+                rows.append(dict(model=args.model, target=target, seed=seed, condition=name,
+                                 start=i, cue_rad=cue, settle_steps=args.settle,
                                  **scoring.score(items[i], controls[i])))
     frame = pd.DataFrame(rows)
-    report = comparison.summarize(args.model, frame, args.seeds, failures)
+    report = comparison.target_reports(args.model, frame, args.seeds, failures, checks)
     report.to_csv(args.out / "comparison.csv", index=False)
     if frame.empty:
         print(report.to_string(index=False))
         return
     summary = scoring.summarize(frame)
+    summary.insert(0, "target", summary.condition.map(frame.groupby("condition").target.first()))
+    summary.insert(0, "model", args.model)
     frame.to_csv(args.out / "results.csv", index=False)
     summary.to_csv(args.out / "summary.csv", index=False)
     own = frame.loc[frame.condition.eq(OWN), "excluded_control"]

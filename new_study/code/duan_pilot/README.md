@@ -7,9 +7,14 @@ historical `PILOT_NOTES.md` document the old pilot only.
 
 Attach this checkout to Kaggle with the network ZIP intact. Paste the entire
 [`kaggle_why.py`](kaggle_why.py) file into one Python cell. It requires CPU JAX,
-NumPy, pandas, SciPy and Matplotlib. The cell runs the following four fits
-for each seed, then prints and saves a combined `comparison.csv` in a fresh
-directory under `/kaggle/working`. Each version has its own output subfolder.
+NumPy, pandas, SciPy and Matplotlib. The cell creates a fresh directory
+under `/kaggle/working` and runs two separate CPU jobs for each model.
+
+- `main/<model>/` uses settle 50 for all four flies and both paired drops.
+  The combined `comparison.csv` contains model × swap target summaries.
+- `exploratory/<model>/` trains independently with the same seeds and scans
+  only own hemibrain. The combined `settle_scan.csv` contains the sensitivity
+  results. This second pass adds training time and cannot select a new main offset.
 
 | Model | Activation | Learned gain factor on post i, pre j |
 |---|---|---|
@@ -30,8 +35,8 @@ All four versions use seeds 0–9, 32 evaluation headings, 1,500 Adam updates,
 global weight, gain initialization scale, sum-of-squares penalty coefficient,
 cue sampling and perturbation streams. A and C have 36 gain parameters.
 B and D replace those with one presynaptic log-gain per hemibrain cell.
-For each FAFB cell j, gather the fitted log-gain of its matched hemibrain
-cell from `alignment.json` field `target_to_source`. The match comes from
+For each cell j in FAFB, male CNS (mcns) or BANC, gather the fitted log-gain of its matched hemibrain
+cell from `alignment.json` under the target name in `target_to_source`. The match comes from
 the same wiring-only transplant alignment as the cue transform. No refit.
 
 The fixed ReLU cap applies to the activation in both fitting and evaluation.
@@ -42,7 +47,12 @@ This status does not establish whether the optimizer converged.
 
 ### Reading comparison.csv
 
-Each version has one row per seed and a pooled row weighted by start counts.
+Each model × swap target has one row per seed and one pooled row
+(`seed=all`) weighted by start counts. Hemibrain is the common source and
+own control. The three target rows share its own, drop and shuffle values.
+Count those controls only once. The raw `results.csv` stores each once.
+Read `alignment_status` and `alignment_reason` separately from training
+status. A skipped target has a blank swap rate, never a zero by default.
 Numerically failed seeds have missing rates, a reason and no scored starts.
 The pooled status flags partial or entirely unusable fits. Each percentage
 is on a 0–100 scale.
@@ -50,7 +60,7 @@ is on a 0–100 scale.
 - Own intact counts X1 intact **endpoints** over all scored own starts.
   Own exclusion also captures transient loss, so the two percentages need
   not add to 100.
-- Swap, drop10 and shuffle intact percentages use only the paired starts
+- Swap, both drop10 conditions and shuffle intact percentages use only the paired starts
   eligible under that fit's own control. A zero denominator gives a blank.
   Check the eligible counts when comparing models because the subsets may differ.
 - The cell attempts all four versions even if a shuffle check fails. It records
@@ -83,23 +93,23 @@ subprocess.run([sys.executable, "-O", "-m", "duan_pilot.runner",
 From `new_study/code`, run only the synthetic scoring tests with
 `python -O -m unittest duan_pilot.test_scoring`. They require no JAX or network data.
 
-## Own-hemibrain settling scan
+## Exploratory own-hemibrain settling scan
 
 From `new_study/code`, run the following command for the default ten seeds.
 
 ```bash
-python -O -m duan_pilot.runner --settle-scan --out settle_scan
+python -O -m duan_pilot.runner --model D --settle-scan --out exploratory_D
 ```
 
-For Kaggle, replace `"--settle", str(settle)` in the cell with `"--settle-scan"`,
-set `seeds = 10` and choose a separate output directory. The two timing flags
-are mutually exclusive.
+Choose A, B, C or D. The Kaggle cell runs all four. The two timing flags
+are mutually exclusive. Every scan row is labeled `exploratory` with its
+model, seed, offset, counts and exclusion rate. Failed seeds have no rate.
 
 The scan trains once per seed and records one 350-step uncued hemibrain
 trace for the same 32 headings. It uses steps 20, 50, 100 and 150 as separate
 baselines, each followed by exactly 200 scored steps. The existing exclusion
 rule includes any control loss during that window or a non-intact endpoint.
-The scan skips FAFB, alignment, synapse thinning and shuffle.
+The scan skips all other flies, alignment, synapse thinning and shuffle.
 
 The terminal shows pooled percentages first, then each seed's percentages.
 `settle_scan.csv` records the same rows with counts and a fractional
@@ -109,16 +119,22 @@ The scan leaves the regular run's default settling time unchanged.
 ## Design
 
 - Fit consecutive seeds starting at 0. Use 32 equally spaced cues per seed, paired across
-  all four conditions. Transfer the six-type parameters without refitting.
+  all conditions. Transfer the six-type parameters without refitting.
   The supplied drop script masked whole edges. Here each synapse is removed
   independently with probability 0.1, retaining the training normalization.
+  `hemibrain_drop10pct_rescaled` reuses that exact draw and divides the
+  remaining connectivity by 0.9. This preserves expected input for a fixed
+  activity vector, without forcing individual draws to match. Compare
+  `drop10_intact_pct` with `drop10_rescaled_intact_pct` in adjacent columns.
   The within-type shuffle permutes outgoing columns of the post-by-pre matrix,
   keeping input and readout identities fixed. Drop and shuffle use separate
   deterministic random streams. No shuffle is rerolled.
-- Read the two networks from the repository ZIP. Use the repository copy of
+- Read all four networks from the repository ZIP. Use the repository copy of
   `networks/transplant_maps.py` in the parent code directory. Its wiring-only
-  `align` matches each FAFB neuron to a hemibrain neuron within the six pilot
-  groups. Matches can repeat. `alignment.json` reports both type counts,
+  `align` matches each target neuron to a hemibrain neuron within the six pilot
+  groups. Matches can repeat. Each target has its own check. Missing types
+  or failed alignments skip only that target, without substitutions.
+  `alignment.json` reports source and target type counts,
   matched EPG counts, fitted rotation and reflection, mean residual and
   circular agreement (length of the mean unit vector of paired residuals).
   Agreement is descriptive because angles contribute to the matching.
