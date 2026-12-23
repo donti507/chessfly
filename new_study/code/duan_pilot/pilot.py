@@ -1,8 +1,7 @@
 """Duan-style (rebuilt, NOT the authors' code) connectome-constrained compass pilot.
 
-W_ij = w0 * (1 + Z[type_i, type_j]) * sgn_j * C_ij   (C = synapse counts / global mean nonzero count)
-x <- x + dt/tau_type * (-x + sigmoid(W x + b_type + I_t))
-Six cell-type groups (EPG, Delta7, PEG, PEN_a, PEN_b, ER). Trainable: Z (36), b (6), log tau (6), log w0.
+A/C use type-pair factors. B/D use positive presynaptic gains.
+A/B use sigmoid. C/D use capped ReLU. Bias, tau and global weight are shared in form.
 Task: bump maintenance (hold) after a cue on EPG. No velocity input (GLNO not in extracted data).
 """
 import re
@@ -40,13 +39,46 @@ def load(name, root="networks"):
                 ang=jnp.array(ang), N=len(tid))
 
 
-def init_params(key):
-    return dict(Z=jnp.zeros((6, 6)), b=jnp.full(6, -2.0), ltau=jnp.zeros(6), lw0=jnp.log(1.0))
+MODELS = {
+    "A": ("sigmoid", "Z"),
+    "B": ("sigmoid", "g"),
+    "C": ("relu", "Z"),
+    "D": ("relu", "g"),
+}
+RELU_CAP = 10.0
+
+
+class TrainingFailure(RuntimeError):
+    """Numerical failure of a fixed training attempt."""
+
+
+def init_params(key, net):
+    gain = MODELS[net["model"]][1]
+    shape = (6, 6) if gain == "Z" else (net["N"],)
+    p = dict(b=jnp.full(6, -2.0), ltau=jnp.zeros(6), lw0=jnp.log(1.0))
+    p[gain] = 0.05 * jax.random.normal(key, shape)
+    return p
+
+
+def weights(p, net):
+    tid = net["tid"]
+    if MODELS[net["model"]][1] == "Z":
+        factor = 1 + p["Z"][tid][:, tid]
+    else:
+        # C is post x pre, so the presynaptic gain scales columns.
+        factor = jnp.exp(p["g"])[None, :]
+    return jnp.exp(p["lw0"]) * factor * net["C"] * net["sgn"][None, :]
+
+
+def activate(x, model):
+    if MODELS[model][0] == "relu":
+        return jnp.minimum(jax.nn.relu(x), RELU_CAP)
+    return jax.nn.sigmoid(x)
 
 
 def run(p, net, phis, t_hold=T_HOLD, trace=False):
-    tid, C, sgn = net["tid"], net["C"], net["sgn"]
-    W = jnp.exp(p["lw0"]) * (1 + p["Z"][tid][:, tid]) * C * sgn[None, :]
+    tid = net["tid"]
+    W = weights(p, net)
     b = p["b"][tid]
     a = DT / jnp.exp(p["ltau"])[tid]
     epg, ang = net["epg"], net["ang"]
@@ -54,7 +86,7 @@ def run(p, net, phis, t_hold=T_HOLD, trace=False):
     x0 = jnp.zeros((len(phis), net["N"]))
 
     def step(x, I):
-        x = x + a * (-x + jax.nn.sigmoid(x @ W.T + b + I))
+        x = x + a * (-x + activate(x @ W.T + b + I, net["model"]))
         if trace:
             return x, (x[:, epg], jnp.isfinite(x).all(axis=1))
         z = (x[:, epg] * jnp.exp(1j * ang)).sum(1)
@@ -77,7 +109,8 @@ def loss(p, net, phis):
     endr = (1 - jnp.cos(th[-1] - phis)).mean()
     peak = (1 - R[hold]).mean()
     act = jnp.maximum(0, 0.05 - m[hold]).mean()  # discourage silence
-    return err + endr + 0.5 * peak + 5 * act + 1e-3 * (p["Z"] ** 2).sum()
+    gain = MODELS[net["model"]][1]
+    return err + endr + 0.5 * peak + 5 * act + 1e-3 * (p[gain] ** 2).sum()
 
 
 def adam(params, grads, st, lr, t, b1=0.9, b2=0.999):
@@ -87,10 +120,14 @@ def adam(params, grads, st, lr, t, b1=0.9, b2=0.999):
     return params, (m, v)
 
 
+@jax.jit
+def finite_tree(tree):
+    return jnp.all(jnp.stack([jnp.isfinite(x).all() for x in jax.tree.leaves(tree)]))
+
+
 def train(net, seed, iters, lr=3e-2):
     key = jax.random.PRNGKey(seed)
-    p = init_params(key)
-    p["Z"] = 0.05 * jax.random.normal(key, (6, 6))
+    p = init_params(key, net)
     st = (jax.tree.map(jnp.zeros_like, p), jax.tree.map(jnp.zeros_like, p))
     vg = jax.jit(jax.value_and_grad(lambda p, phis: loss(p, net, phis)))
     rng = np.random.default_rng(seed)
@@ -98,9 +135,13 @@ def train(net, seed, iters, lr=3e-2):
     for t in range(1, iters + 1):
         phis = jnp.array(rng.uniform(-np.pi, np.pi, 16))
         L, g = vg(p, phis)
-        g = jax.tree.map(lambda x: jnp.clip(jnp.nan_to_num(x), -1, 1), g)
+        if not bool(finite_tree((L, g))):
+            raise TrainingFailure(f"Non-finite loss or gradient at update {t}")
+        g = jax.tree.map(lambda x: jnp.clip(x, -1, 1), g)
         p, st = adam(p, g, st, lr * 0.1 ** (t / iters), t)
         if t % 100 == 0 or t == 1:
             hist.append((t, float(L)))
             print(f"  seed {seed} it {t} loss {float(L):.4f}", flush=True)
+    if not bool(finite_tree((p, weights(p, net), DT / jnp.exp(p["ltau"])))):
+        raise TrainingFailure("Non-finite final parameters or coefficients")
     return p, hist

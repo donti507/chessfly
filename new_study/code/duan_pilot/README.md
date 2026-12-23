@@ -1,15 +1,67 @@
 # Duan-style compass pilot
 
-This is a rebuild of a sigmoid hold model. The uploaded scripts in
-`original/` and historical `PILOT_NOTES.md` document the old pilot only.
-The active code retains the supplied training objective, 20 cue steps, 180
-training hold steps and 1,500 Adam updates per hemibrain fit. The evaluation
-allows 20 uncued settling steps by default. The state after step 20 is
-time zero for both norm and heading. ChessFly X1 then scores uncued steps
-21 through 220. Use `--settle 0` to reproduce the original cue-off baseline
-and score steps 1 through 200. Training and classification are unchanged.
+This is a rebuilt hold model. The uploaded scripts in `original/` and
+historical `PILOT_NOTES.md` document the old pilot only.
 
-## Kaggle CPU cell
+## Why test on CPU
+
+Attach this checkout to Kaggle with the network ZIP intact. Paste the entire
+[`kaggle_why.py`](kaggle_why.py) file into one Python cell. It requires CPU JAX,
+NumPy, pandas, SciPy and Matplotlib. The cell runs the following four fits
+for each seed, then prints and saves a combined `comparison.csv` in a fresh
+directory under `/kaggle/working`. Each version has its own output subfolder.
+
+| Model | Activation | Learned gain factor on post i, pre j |
+|---|---|---|
+| A | Sigmoid | 1 + Z[type i, type j] |
+| B | Sigmoid | exp(g[j]) |
+| C | ReLU capped at 10 | 1 + Z[type i, type j] |
+| D | ReLU capped at 10 | exp(g[j]) |
+
+For one version from `new_study/code`, use
+`python -O -m duan_pilot.runner --model B --settle 50 --seeds 10 --out why_B`.
+An explicit model defaults to 50 uncued settling steps. The state at step
+50 supplies the starting norm and heading for steps 51–250. Omitting both
+model and settling options retains the legacy A run with 20 settling steps.
+Use `--settle 0` for the original cue-off baseline.
+
+All four versions use seeds 0–9, 32 evaluation headings, 1,500 Adam updates,
+20 cue steps, 180 training hold steps, the same six biases and time constants,
+global weight, gain initialization scale, sum-of-squares penalty coefficient,
+cue sampling and perturbation streams. A and C have 36 gain parameters.
+B and D replace those with one presynaptic log-gain per hemibrain cell.
+For each FAFB cell j, gather the fitted log-gain of its matched hemibrain
+cell from `alignment.json` field `target_to_source`. The match comes from
+the same wiring-only transplant alignment as the cue transform. No refit.
+
+The fixed ReLU cap applies to the activation in both fitting and evaluation.
+Non-finite training loss, gradients or final coefficients mark that seed
+`training_failed` before swap evaluation. There is no retry or retuning.
+A finite fit with every own control excluded is marked `no_eligible_controls`.
+This status does not establish whether the optimizer converged.
+
+### Reading comparison.csv
+
+Each version has one row per seed and a pooled row weighted by start counts.
+Numerically failed seeds have missing rates, a reason and no scored starts.
+The pooled status flags partial or entirely unusable fits. Each percentage
+is on a 0–100 scale.
+
+- Own intact counts X1 intact **endpoints** over all scored own starts.
+  Own exclusion also captures transient loss, so the two percentages need
+  not add to 100.
+- Swap, drop10 and shuffle intact percentages use only the paired starts
+  eligible under that fit's own control. A zero denominator gives a blank.
+  Check the eligible counts when comparing models because the subsets may differ.
+- The cell attempts all four versions even if a shuffle check fails. It records
+  runner exit codes and flags command failures after saving available reports.
+  Inspect status and reason separately for individual training failures.
+
+Run the unit tests from `new_study/code` with
+`python -O -m unittest duan_pilot.test_scoring duan_pilot.test_models`.
+They use static arrays and mocked calls, with no training or network simulation.
+
+## Optional single-seed Kaggle smoke test
 
 Attach a checkout of this PR as a Kaggle input, retaining the network ZIP.
 Select CPU. The cell uses the notebook Python environment with JAX, NumPy,

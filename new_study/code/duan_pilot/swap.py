@@ -20,3 +20,16 @@ def shuffle(net, rng):
         idx = np.flatnonzero(net["types"] == family)
         perm[idx] = rng.permutation(idx)
     return dict(net, C=net["C"][:, perm])
+
+
+def transfer(params, source, target, pairs):
+    """Gather log-gains from the aligned source cell for each target neuron."""
+    if "g" not in params:
+        return params
+    indices = np.asarray(pairs)
+    if (indices.shape != (target["N"],) or indices.dtype.kind not in "iu"
+            or np.any(indices < 0) or np.any(indices >= source["N"])
+            or params["g"].shape != (source["N"],)
+            or not np.array_equal(source["types"][indices], target["types"])):
+        raise ValueError("Invalid same-type target-to-source gain map")
+    return dict(params, g=params["g"][indices])
