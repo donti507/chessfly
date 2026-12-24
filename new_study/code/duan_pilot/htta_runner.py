@@ -1,5 +1,8 @@
-"""HTTA v1 CPU worker. A fit never consumes a score or an evaluation heading."""
+"""HTTA CPU worker. A fit never consumes a score or an evaluation heading."""
 import argparse
+from dataclasses import asdict
+from contextvars import ContextVar
+from . import confirm_design as d
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,21 +14,37 @@ import numpy as np
 import pandas as pd
 
 
+LABEL = ContextVar("run_label", default=h.LABEL)
+
+
+def design(part):
+    if part in d.PARTS:
+        return d
+    return SimpleNamespace(PARTS=h.PARTS, SEEDS=grid.SEEDS, TARGETS=grid.TARGETS,
+                           METHODS=h.METHODS, LABEL=h.LABEL,
+                           setting=lambda model: grid.Setting(model, model))
+
+
 def save(frame, path):
-    fit.save_csv(frame.assign(run_label=h.LABEL), path)
+    fit.save_csv(frame.assign(run_label=LABEL.get()), path)
 
 
 def snapshot(path, **values):
-    fit.save_npz(path, run_label=h.LABEL, **values)
+    fit.save_npz(path, run_label=LABEL.get(), **values)
 
 
 def protocol(root, part):
     root.mkdir(exist_ok=True, parents=True)
-    spec = dict(label=h.LABEL, part=part, models=h.PARTS[part], targets=grid.TARGETS,
-                seeds=grid.SEEDS, methods=h.METHODS, optimizer="Adam", lr=h.LR,
+    plan = design(part)
+    spec = dict(label=plan.LABEL, part=part, models=plan.PARTS[part], targets=plan.TARGETS,
+                seeds=plan.SEEDS, methods=plan.METHODS, optimizer="Adam", lr=h.LR,
                 updates=h.STEPS, adaptation_rad=h.ADAPT.tolist(), evaluation_rad=fit.CUES.tolist(),
                 settle=grid.SETTLE, hold=h.LONG_STEPS, gap_min_pp=5, std_weight=.5,
                 min_setpoint=h.MIN_SETPOINT)
+    if plan is d:
+        spec.update(settings=[asdict(d.setting(m)) for m in d.PARTS[part]],
+                    draws=d.DRAWS, random_state=d.RANDOM_STATE,
+                    protocol=Path(__file__).with_name("CONFIRMATION.md").read_text())
     path = root / "protocol.json"
     text = json.dumps(spec, indent=2)
     if path.exists() and path.read_text() != text:
@@ -65,7 +84,7 @@ def optimize(folder, method, model, params, arrays, headings, reference):
     return gain, float(value)
 
 
-def fit_method(folder, method, model, hb, net, params, own_W, raw_W, check, reference):
+def fit_method(folder, method, setting, hb, net, params, own_W, raw_W, check, reference):
     arrays = h.inputs(net, raw_W)
     headings = jnp.asarray(h.cues(check))
     gain, value = np.empty(0), np.nan
@@ -74,11 +93,11 @@ def fit_method(folder, method, model, hb, net, params, own_W, raw_W, check, refe
     elif method == h.STATIC:
         W = grid.normalize(own_W, raw_W, hb["tid"], net["tid"], "typenorm")
     else:
-        gain, value = optimize(folder, method, model, params, arrays, headings, reference)
+        gain, value = optimize(folder, method, setting.model, params, arrays, headings, reference)
         W = h.apply_gains(raw_W, net["tid"], gain)
     if not np.isfinite(np.asarray(W)).all():
         raise FloatingPointError("Non-finite final weights")
-    snapshot(folder / "fit.npz", method=method, model=model, W=W, log_gain=gain,
+    snapshot(folder / "fit.npz", method=method, model=setting.name, W=W, log_gain=gain,
              last_preupdate_loss=value, adaptation_rad=headings,
              target_to_source=check["target_to_source"], **params)
     (folder / "progress.npz").unlink(missing_ok=True)
@@ -96,11 +115,11 @@ def run_method(folder, setting, method, hb, net, params, own_W, raw_W, check, re
             with np.load(path, allow_pickle=False) as data:
                 W = jnp.asarray(data["W"])
         else:
-            W = fit_method(folder, method, setting.model, hb, net, params, own_W, raw_W,
+            W = fit_method(folder, method, setting, hb, net, params, own_W, raw_W,
                            check, reference)
     except (FloatingPointError, ValueError) as exc:
         status = "nonfinite" if isinstance(exc, FloatingPointError) else "undefined"
-        print(h.LABEL, folder, status, exc, flush=True)
+        print(LABEL.get(), folder, status, exc, flush=True)
         save(pd.DataFrame([dict(condition=method, status=status, reason=str(exc))]), done)
         return
     items, settled = fit.measure(setting, net, params, W, check, full=True)
@@ -116,7 +135,7 @@ def source(folder, setting, hb, seed, update):
     path = folder / "source.npz"
     if not path.exists():
         params = fit.train(setting, hb, seed, update, folder)
-        snapshot(path, model=setting.model, seed=seed, **params)
+        snapshot(path, model=setting.name, seed=seed, **params)
         (folder / "progress.npz").unlink(missing_ok=True)
     with np.load(path, allow_pickle=False) as data:
         params = {k: jnp.asarray(data[k]) for k in ("b", "ltau", "lw0", pilot.MODELS[setting.model][1])}
@@ -126,21 +145,23 @@ def source(folder, setting, hb, seed, update):
     if not bool(finite):
         reference = np.full_like(reference, np.nan)
     excluded = reference < h.MIN_SETPOINT
-    save(pd.DataFrame(dict(model=setting.model, seed=seed, cell_type=pilot.TYPES,
+    save(pd.DataFrame(dict(model=setting.name, seed=seed, cell_type=pilot.TYPES,
                            mean_excluded=excluded[0], std_excluded=excluded[1],
                            excluded_mean_types=excluded[0].sum(), excluded_std_types=excluded[1].sum(),
                            mean=reference[0], std=reference[1],
                            finite=bool(finite) and np.isfinite(reference).all())), folder / "setpoints.csv")
     controls, states = fit.measure(setting, hb, params, W, full=True)
     snapshot(folder / "own.npz", states=states, setpoints=reference, cue_rad=fit.CUES,
-             adaptation_rad=h.ADAPT, model=setting.model, seed=seed, **params)
+             adaptation_rad=h.ADAPT, model=setting.name, seed=seed, **params)
     save(pd.DataFrame([dict(start=i, **scoring.score(c, c)) for i, c in enumerate(controls)]),
          folder / "own.csv")
     return params, W, reference, controls
 
 
-def run_seed(root, setting, hb, targets, checks, seed, update):
-    folder = root / setting.model / str(seed)
+def run_seed(root, setting, hb, targets, checks, seed, update, plan=None):
+    if plan is None:
+        plan = design("H1")
+    folder = root / setting.name / str(seed)
     folder.mkdir(exist_ok=True, parents=True)
     done = folder / "summary.csv"
     if done.exists():
@@ -151,12 +172,12 @@ def run_seed(root, setting, hb, targets, checks, seed, update):
     except pilot.TrainingFailure as exc:
         failure = str(exc)
     reports = []
-    for name in grid.TARGETS:
+    for name in plan.TARGETS:
         check = checks[name]
-        key = dict(model=setting.model, seed=seed, target=name)
+        key = dict(model=setting.name, seed=seed, target=name)
         if failure or check["status"] != "aligned":
             status = "training_failed" if failure else "skipped"
-            report = pd.DataFrame(dict(condition=h.METHODS, status=status,
+            report = pd.DataFrame(dict(condition=plan.METHODS, status=status,
                                        reason=failure or check.get("reason", "")))
             reports.append(htta_report.summarize(pd.DataFrame(), report).assign(**key))
             continue
@@ -164,7 +185,7 @@ def run_seed(root, setting, hb, targets, checks, seed, update):
         mapped = swap.transfer(params, hb, net, check["target_to_source"])
         raw = pilot.weights(mapped, net)
         statuses, outputs = [], []
-        for method in h.METHODS:
+        for method in plan.METHODS:
             dest = folder / name / method
             run_method(dest, setting, method, hb, net, mapped, W, raw, check, reference, controls)
             status = pd.read_csv(dest / "status.csv")
@@ -175,12 +196,13 @@ def run_seed(root, setting, hb, targets, checks, seed, update):
         if not rows.empty:
             save(rows.assign(**key), folder / name / "results.csv")
         reports.append(htta_report.summarize(rows, pd.concat(statuses, ignore_index=True), reference).assign(**key))
-        print(h.LABEL, key, flush=True)
+        print(LABEL.get(), key, flush=True)
     save(pd.concat(reports, ignore_index=True), done)
 
 
 def collect(root, part):
-    folders = [root / model / str(seed) for model in h.PARTS[part] for seed in grid.SEEDS]
+    plan = design(part)
+    folders = [root / model / str(seed) for model in plan.PARTS[part] for seed in plan.SEEDS]
     table = pd.concat([pd.read_csv(d/"summary.csv") for d in folders], ignore_index=True)
     save(table, root / "per_seed.csv")
     summary = htta_report.pool(table)
@@ -188,20 +210,29 @@ def collect(root, part):
     paths = [d/"setpoints.csv" for d in folders if (d/"setpoints.csv").exists()]
     if paths:
         save(pd.concat(map(pd.read_csv, paths), ignore_index=True), root / "setpoints.csv")
-    paths = [d/name/"results.csv" for d in folders for name in grid.TARGETS if (d/name/"results.csv").exists()]
+    paths = [d/name/"results.csv" for d in folders for name in plan.TARGETS if (d/name/"results.csv").exists()]
     if paths:
         save(pd.concat(map(pd.read_csv, paths), ignore_index=True), root / "results.csv")
-    print(h.LABEL, summary.to_string(index=False), flush=True)
+    print(LABEL.get(), summary.to_string(index=False), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--part", choices=h.PARTS, required=True)
+    parser.add_argument("--part", choices=(*h.PARTS, *d.PARTS), required=True)
     parser.add_argument("--phase", choices=("freeze", "run", "collect"), required=True)
     parser.add_argument("--worker", type=int, default=0)
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
+    plan = design(args.part)
+    token = LABEL.set(plan.LABEL)
+    try:
+        execute(args, plan)
+    finally:
+        LABEL.reset(token)
+
+
+def execute(args, plan):
     if args.phase == "freeze":
         return protocol(args.out, args.part)
     if args.phase == "collect":
@@ -214,14 +245,14 @@ def main():
     if set(hb["types"]) != set(pilot.TYPES):
         raise ValueError("Incomplete source")
     config = SimpleNamespace(archive=runner.ARCHIVE, out=work, model="A")
-    targets, checks = runner.prepare_targets(config, hb, grid.TARGETS)
-    for i, model in enumerate(h.PARTS[args.part]):
-        setting = grid.Setting(model, model)
+    targets, checks = runner.prepare_targets(config, hb, plan.TARGETS)
+    for i, model in enumerate(plan.PARTS[args.part]):
+        setting = plan.setting(model)
         net = fit.configured(hb, setting)
         update = fit.make_update(net)
-        for seed in grid.SEEDS:
-            if (i * len(grid.SEEDS) + seed) % args.workers == args.worker:
-                run_seed(args.out, setting, net, targets, checks, seed, update)
+        for pos, seed in enumerate(plan.SEEDS):
+            if (i * len(plan.SEEDS) + pos) % args.workers == args.worker:
+                run_seed(args.out, setting, net, targets, checks, seed, update, plan)
 
 
 if __name__ == "__main__":

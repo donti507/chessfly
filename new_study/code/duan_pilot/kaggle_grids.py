@@ -1,4 +1,4 @@
-"""Exploratory Kaggle launcher. This module imports no numerical backend."""
+"""CPU Kaggle launcher. This module imports no numerical backend."""
 import os
 from pathlib import Path
 import subprocess
@@ -24,6 +24,19 @@ def launch_htta(part, code, output):
             ("freeze", "run", "collect"))
 
 
+def launch_confirmation(part, code, base):
+    if part not in ("H3", "H4"):
+        raise ValueError(part)
+    output = base / ("htta_v11_" + part)
+    _launch(part, code, output, 5*3600 + 50*60, "duan_pilot.htta_runner",
+            ("freeze", "run", "collect"))
+    files = [base / ("htta_v11_" + name) / "per_seed.csv" for name in ("H3", "H4")]
+    if all(path.is_file() for path in files):
+        subprocess.run([sys.executable, "-B", "-O", "-m", "duan_pilot.stats",
+                        "--out", str(base / "htta_v11_stats"), *map(str, files)],
+                       cwd=code, check=True)
+
+
 def _launch(part, code, output, budget, module, phases):
     deadline = time.monotonic() + budget
     env = dict(os.environ, JAX_PLATFORMS="cpu", OPENBLAS_NUM_THREADS="1",
@@ -34,6 +47,8 @@ def _launch(part, code, output, budget, module, phases):
         count = workers if phase in ("fit", "extend", "evaluate", "run") else 1
         jobs = []
         label = "HTTA v1, settings fixed before results" if part.startswith("H") else "exploratory"
+        if part in ("H3", "H4"):
+            label = "HTTA v1.1 CONFIRMATION"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
