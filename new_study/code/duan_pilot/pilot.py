@@ -55,7 +55,7 @@ class TrainingFailure(RuntimeError):
 def init_params(key, net):
     gain = MODELS[net["model"]][1]
     shape = (6, 6) if gain == "Z" else (net["N"],)
-    p = dict(b=jnp.full(6, -2.0), ltau=jnp.zeros(6), lw0=jnp.log(1.0))
+    p = dict(b=jnp.full(6, net.get("bias_init", -2.0)), ltau=jnp.zeros(6), lw0=jnp.log(1.0))
     p[gain] = 0.05 * jax.random.normal(key, shape)
     return p
 
@@ -70,15 +70,17 @@ def weights(p, net):
     return jnp.exp(p["lw0"]) * factor * net["C"] * net["sgn"][None, :]
 
 
-def activate(x, model):
+def activate(x, model, cap=RELU_CAP, temperature=None):
+    if temperature is not None:
+        return temperature * jax.nn.softplus(x / temperature)
     if MODELS[model][0] == "relu":
-        return jnp.minimum(jax.nn.relu(x), RELU_CAP)
+        return jnp.minimum(jax.nn.relu(x), cap)
     return jax.nn.sigmoid(x)
 
 
 def run(p, net, phis, t_hold=T_HOLD, trace=False):
     tid = net["tid"]
-    W = weights(p, net)
+    W = net["fixed_W"] if "fixed_W" in net else weights(p, net)
     b = p["b"][tid]
     a = DT / jnp.exp(p["ltau"])[tid]
     epg, ang = net["epg"], net["ang"]
@@ -86,7 +88,11 @@ def run(p, net, phis, t_hold=T_HOLD, trace=False):
     x0 = jnp.zeros((len(phis), net["N"]))
 
     def step(x, I):
-        x = x + a * (-x + activate(x @ W.T + b + I, net["model"]))
+        y = activate(x @ W.T + b + I, net["model"], net.get("cap", RELU_CAP),
+                     net.get("temperature"))
+        x = x + a * (-x + y)
+        if trace == "states":
+            return x, x
         if trace:
             return x, (x[:, epg], jnp.isfinite(x).all(axis=1))
         z = (x[:, epg] * jnp.exp(1j * ang)).sum(1)
@@ -102,13 +108,18 @@ def run(p, net, phis, t_hold=T_HOLD, trace=False):
     return th, R, m  # (T, B)
 
 
+def silence_floor(activity, relative):
+    return .05 * jax.lax.stop_gradient(activity.mean()) if relative else .05
+
+
 def loss(p, net, phis):
     th, R, m = run(p, net, phis)
     hold = slice(T_CUE, None)
     err = (1 - jnp.cos(th[hold] - phis[None])).mean()
     endr = (1 - jnp.cos(th[-1] - phis)).mean()
     peak = (1 - R[hold]).mean()
-    act = jnp.maximum(0, 0.05 - m[hold]).mean()  # discourage silence
+    floor = silence_floor(m[hold], net.get("relative_floor", False))
+    act = jnp.maximum(0, floor - m[hold]).mean()
     gain = MODELS[net["model"]][1]
     return err + endr + 0.5 * peak + 5 * act + 1e-3 * (p[gain] ** 2).sum()
 
