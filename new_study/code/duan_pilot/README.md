@@ -1,5 +1,7 @@
 # Duan-style compass pilot
 
+[HTTA v1, settings fixed before results](HTTA.md) · [H1 and H2 Kaggle cells](htta.ipynb)
+
 [Exploratory fixed grids and selection rules](EXPLORATORY.md) · [Three Kaggle cells](exploratory.ipynb)
 
 This is a rebuilt hold model. The uploaded scripts in `original/` and
