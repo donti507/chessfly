@@ -88,7 +88,8 @@ def run(p, net, phis, t_hold=T_HOLD, trace=False):
     def step(x, I):
         x = x + a * (-x + activate(x @ W.T + b + I, net["model"]))
         if trace:
-            return x, (x[:, epg], jnp.isfinite(x).all(axis=1))
+            observed = x if trace == "full" else x[:, epg]
+            return x, (observed, jnp.isfinite(x).all(axis=1))
         z = (x[:, epg] * jnp.exp(1j * ang)).sum(1)
         R = jnp.abs(z) / (x[:, epg].sum(1) + 1e-9)
         return x, (jnp.angle(z), R, x[:, epg].mean(1))
