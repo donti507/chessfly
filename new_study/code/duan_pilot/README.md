@@ -166,3 +166,5 @@ The scan leaves the regular run's default settling time unchanged.
   Inspect the actual shuffle failure fraction. No required fraction was specified.
 
 See the [HTTA v1.1 confirmation protocol](CONFIRMATION.md) for H3 and H4.
+
+[PRINCIPLE v1](PRINCIPLE.md) covers coarse-graining and leave-one-fly-out training.
