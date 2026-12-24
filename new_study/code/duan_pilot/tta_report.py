@@ -47,5 +47,7 @@ def reports(table):
         mean_intact_pct=("intact_pct", "mean"), fits=("method", "size"),
         scored=("intact_pct", "count"), failed=("failed", "sum"),
         nonfinite=("nonfinite", "sum"), eval_diverged=("eval_diverged", "sum"),
+        collapse_rejections=("collapse_rejections", "sum"),
+        coral_masked_terms=("coral_masked_terms", "sum"),
         seconds=("seconds", "sum"), gap_defined=("gap_closed", "count"))
     return dict(per_seed=frame, failures=frame.loc[fail], summary=summary, stats=bootstrap(frame))

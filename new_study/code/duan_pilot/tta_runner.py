@@ -55,11 +55,14 @@ def load_source(cache, setting, hb, seed):
 
 def spectra(dest, W, params, net, settled):
     records, failures = [], []
-    bias = np.asarray(params["b"])[np.asarray(net["tid"])]
+    tid = np.asarray(net["tid"])
+    bias = np.asarray(params["b"])[tid]
+    tau = np.exp(np.asarray(params["ltau"], dtype=float))[tid]
     for i, state in enumerate(settled):
         row = dict(start=i, cue_rad=fit.CUES[i], status="ok", reason="")
         try:
-            values = b.eigenvalues(W, bias, state, net["model"])
+            values, radius = b.eigenvalues(W, bias, state, net["model"], tau)
+            row["discrete_spectral_radius"] = radius
             for name, value in zip(("top1", "top2", "top3", "top4", "top5", "nearest"), values):
                 row[name+"_real"], row[name+"_imag"] = value.real, value.imag
         except ERRORS as exc:
@@ -70,7 +73,7 @@ def spectra(dest, W, params, net, settled):
     return failures
 
 
-def evaluate(dest, setting, seed, hb, net, check, source, method, meta):
+def evaluate(dest, setting, seed, hb, net, check, source, method, meta, guard_cache):
     params, own, controls, ref = source
     mapped = swap.transfer(params, hb, net, check["target_to_source"])
     path = dest/"fit.npz"
@@ -85,8 +88,17 @@ def evaluate(dest, setting, seed, hb, net, check, source, method, meta):
     else:
         raw = pilot.weights(mapped, net)
         start = perf_counter()
+        if method in (*b.SAFE, b.RANDOM):
+            if "m0" not in guard_cache:
+                guard_cache["m0"] = float(b.unadapted_norm(
+                    mapped, b.h.inputs(net, raw), jnp.asarray(b.h.cues(check)), setting.model))
+            meta["m0"] = guard_cache["m0"]
+            if not np.isfinite(meta["m0"]):
+                raise FloatingPointError("Nonfinite unadapted EPG norm")
+        if method == b.CORAL and "coral" in ref:
+            meta["coral_masked_terms"] = int(b.coral_terms(ref["coral"])[1].sum())
         W, gain, details = b.adapt(dest, method, setting, seed, hb, net, mapped,
-                                   own, raw, check, ref)
+                                   own, raw, check, ref, meta.get("m0"))
         meta.update(details, fit_seconds=perf_counter()-start)
         fit.save_npz(path, run_label=b.LABEL, model=setting.name, target=net["name"],
                      method=method, seed=seed, W=W, log_gain=gain,
@@ -119,13 +131,15 @@ def run_seed(root, cache, model, seed, hb, targets, checks):
     source, error = None, None
     for target in d.TARGETS:
         check = checks[target]
+        guard_cache = {}
         for method in b.METHODS:
             dest = folder/target/method
             done = dest/"status.csv"
             if done.exists():
                 continue
             dest.mkdir(exist_ok=True, parents=True)
-            meta = dict(warning="", nonfinite=0, eval_diverged=0, intact_pct=np.nan)
+            meta = dict(warning="", nonfinite=0, eval_diverged=0, intact_pct=np.nan,
+                        collapse_rejections=0, coral_masked_terms=0, m0=None)
             start = perf_counter()
             try:
                 if check["status"] != "aligned":
@@ -138,10 +152,14 @@ def run_seed(root, cache, model, seed, hb, targets, checks):
                 if error is not None:
                     raise error.with_traceback(None)
                 net = fit.configured(targets[target], setting)
-                meta.update(evaluate(dest, setting, seed, hb, net, check, source, method, meta))
+                meta.update(evaluate(dest, setting, seed, hb, net, check, source, method, meta, guard_cache))
             except ERRORS as exc:
                 meta.update(status="failed", reason=f"{type(exc).__name__}: {exc}",
                             seconds=perf_counter()-start)
+                if isinstance(exc, b.Collapse):
+                    meta["collapse_rejections"] = 1
+                    meta["warning"] = str(exc)
+                    meta["nonfinite"] = int("nonfinite" in str(exc))
                 if isinstance(exc, FloatingPointError):
                     meta["nonfinite"] = 1
             if meta["eval_diverged"]:
@@ -175,15 +193,34 @@ def collect(root, part):
     frames["eig"] = pd.concat(eig, ignore_index=True)
     for name, frame in frames.items():
         save(frame, out/(name+".csv"))
-    other = root/("BL2" if part == "BL1" else "BL1")
-    if (other/"eig.csv").exists() and (other/"per_seed.csv").exists():
-        # Recompute contrasts on all models, never average bootstrap endpoints.
-        table = pd.concat([pd.read_csv(root/k/"per_seed.csv") for k in b.PARTS], ignore_index=True)
-        if not table.run_label.eq(b.LABEL).all():
-            raise ValueError("Incompatible part labels")
-        table["analog"] = table.analog.fillna("")
-        frames = tta_report.reports(table.drop(columns=["ceiling_pct", "plain_pct"]))
-        frames["eig"] = pd.concat([pd.read_csv(root/k/"eig.csv") for k in b.PARTS], ignore_index=True)
+    combine(root)
+
+
+def combine(root):
+    """Combine complete exports, preferring single-model parts on overlap."""
+    tables, spectra_by_model = {}, {}
+    for part in b.PARTS:
+        folder = root/part
+        if not all((folder/name).is_file() for name in ("per_seed.csv", "eig.csv")):
+            continue
+        table = pd.read_csv(folder/"per_seed.csv")
+        eig = pd.read_csv(folder/"eig.csv")
+        if not all(frame.run_label.eq(b.LABEL).all() for frame in (table, eig)):
+            raise ValueError(f"Incompatible part label in {part}")
+        keys = [*tta_report.KEY, "method"]
+        expected = {(m, seed, t, method) for m, seed in jobs(part)
+                    for t in d.TARGETS for method in b.METHODS}
+        if len(table) != len(expected) or set(table[keys].itertuples(index=False, name=None)) != expected:
+            raise ValueError(f"Incomplete or duplicated fits in {part}")
+        for model, rows in table.groupby("model"):
+            tables[model] = rows
+            spectra_by_model[model] = eig.loc[eig.model.eq(model)]
+    if not tables:
+        raise FileNotFoundError("No complete baseline part exports found")
+    table = pd.concat(tables.values(), ignore_index=True)
+    table["analog"] = table.analog.fillna("")
+    frames = tta_report.reports(table.drop(columns=["ceiling_pct", "plain_pct"]))
+    frames["eig"] = pd.concat(spectra_by_model.values(), ignore_index=True)
     for name, frame in frames.items():
         save(frame, root/(name+".csv"))
     print(b.LABEL, frames["summary"].to_string(index=False), flush=True)
@@ -192,14 +229,18 @@ def collect(root, part):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--part", choices=b.PARTS, required=True)
-    parser.add_argument("--phase", choices=("freeze", "run", "collect"), required=True)
+    parser.add_argument("--part", choices=b.PARTS)
+    parser.add_argument("--phase", choices=("freeze", "run", "collect", "combine"), required=True)
     parser.add_argument("--worker", type=int, default=0)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--confirmation", type=Path, action="append", default=[])
     args = parser.parse_args()
     worker.LABEL.set(b.LABEL)
     root, part = args.out, args.part
+    if args.phase == "combine":
+        return combine(root)
+    if not part:
+        parser.error("--part is required except for combine")
     if args.phase == "collect":
         return collect(root, part)
     cache = Confirmation(args.confirmation)

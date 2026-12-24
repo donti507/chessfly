@@ -6,6 +6,7 @@ import sys
 import time
 
 
+BASELINE_PARTS = ("BL1", "BL2", "BL_A", "BL_B", "BL_C", "BL_Ceq")
 BUDGETS = {"A": 8*3600 + 45*60, "B1": 6*3600 + 45*60, "B2": 6*3600 + 45*60}
 
 
@@ -63,7 +64,7 @@ def launch_principle(part, code, base, confirmation=None):
 
 def launch_baselines(part, code, base, confirmation=None):
     """Run one exploratory part using read-only PR #13 confirmation outputs."""
-    if part not in ("BL1", "BL2"):
+    if part not in BASELINE_PARTS:
         raise ValueError(part)
     if confirmation is None:
         confirmation = confirmation_roots(base, Path("/kaggle/input"))
@@ -92,8 +93,8 @@ def _launch(part, code, output, budget, module, phases, extra=()):
             label = "HTTA v1.1 CONFIRMATION"
         if part in ("P1", "P2"):
             label = "PRINCIPLE v1, fixed before results"
-        if part in ("BL1", "BL2"):
-            label = "TTA baselines v1, exploratory"
+        if part in BASELINE_PARTS:
+            label = "TTA baselines v1 review, exploratory"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
