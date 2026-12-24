@@ -30,9 +30,9 @@ def load_networks(archive, output, names):
     return [pilot.load(name, output / "networks") for name in names]
 
 
-def prepare_targets(args, hb):
+def prepare_targets(args, hb, names=TARGETS):
     targets, checks = {}, {}
-    for name in TARGETS:
+    for name in names:
         check = dict(hemibrain_counts=dict(Counter(hb["types"].tolist())))
         try:
             net, = load_networks(args.archive, args.out, (name,))
