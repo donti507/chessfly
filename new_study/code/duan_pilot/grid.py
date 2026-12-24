@@ -9,6 +9,7 @@ TARGETS = ("fafb", "mcns", "banc", "fafb_buhmann", "fafb_unfiltered",
            "banc_v626", "mcns_v09", "mcns_neuprint")
 MODES = ("no_refit", "inputnorm", "typenorm")
 SEEDS = tuple(range(10))
+SELECTION_SEEDS = (0, 1, 2)
 HEADINGS = 32
 SETTLE = 50
 LR = (.01, .03, .1)
@@ -61,16 +62,23 @@ def distance(source, target):
                 input_ratio=float(mean_t / mean_h))
 
 
+def block_inputs(W, tid):
+    """Absolute input from each presynaptic type per postsynaptic cell."""
+    counts = np.bincount(np.asarray(tid), minlength=6)[:, None]
+    totals = block_totals(np.abs(W), tid)
+    return np.divide(totals, counts, out=np.zeros_like(totals), where=counts > 0)
+
+
 def normalize(own, target, own_tid, target_tid, mode):
     """Scale fitted, signed post-by-pre weights. Never synthesize missing edges."""
     if mode == "no_refit":
         return target
     H, T = np.asarray(own, dtype=float), np.asarray(target, dtype=float)
     if mode == "inputnorm":
-        source = np.asarray(H.sum() / len(H))
-        dest = np.asarray(T.sum() / len(T))
+        source = np.asarray(np.abs(H).sum() / len(H))
+        dest = np.asarray(np.abs(T).sum() / len(T))
     elif mode == "typenorm":
-        source, dest = block_totals(H, own_tid), block_totals(T, target_tid)
+        source, dest = block_inputs(H, own_tid), block_inputs(T, target_tid)
     else:
         raise ValueError(mode)
     impossible = (dest == 0) & (source != 0)
@@ -79,7 +87,7 @@ def normalize(own, target, own_tid, target_tid, mode):
     factors = np.divide(source, dest, out=np.ones_like(dest), where=dest != 0)
     if mode == "typenorm":
         factors = factors[np.ix_(np.asarray(target_tid), np.asarray(target_tid))]
-    result = (T * factors).astype(np.asarray(target).dtype)
+    result = (T * factors).astype(np.result_type(np.asarray(target).dtype, np.float32))
     if not np.isfinite(result).all():
         raise ValueError("Non-finite scaled weights")
     return result

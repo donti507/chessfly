@@ -1,6 +1,6 @@
 # Duan-style compass pilot
 
-[Exploratory fixed grids and selection rules](EXPLORATORY.md) · [Two Kaggle cells](exploratory.ipynb)
+[Exploratory fixed grids and selection rules](EXPLORATORY.md) · [Three Kaggle cells](exploratory.ipynb)
 
 This is a rebuilt hold model. The uploaded scripts in `original/` and
 historical `PILOT_NOTES.md` document the old pilot only.

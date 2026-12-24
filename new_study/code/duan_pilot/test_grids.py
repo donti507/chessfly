@@ -23,18 +23,36 @@ class GridTests(unittest.TestCase):
             self.assertEqual({(s.lr, s.bias) for s in candidates},
                              {(lr, b) for lr in (.01, .03, .1) for b in (0., .5)})
 
-    def test_signed_normalization_unequal_counts(self):
-        H = np.array([[2., -4.], [8., -3.]])
-        T = np.array([[1., 1., -1.], [2., 2., -1.], [3., 1., -2.]])
+    def test_inputnorm_uses_magnitude_despite_cancellation(self):
+        H = np.array([[2., -4.], [8., -2.]])
+        T = np.array([[1., -1., 0.], [2., -2., 0.], [3., -3., 0.]])
         h, t = np.array([0, 1]), np.array([0, 0, 1])
         self.assertIs(grid.normalize(H, T, h, t, "no_refit"), T)
         scaled = grid.normalize(H, T, h, t, "inputnorm")
-        self.assertAlmostEqual(scaled.sum(1).mean(), H.sum(1).mean())
-        np.testing.assert_allclose(scaled/T, .75)
+        # H has 16/2 absolute input, T has 12/3 despite zero signed sums.
+        np.testing.assert_allclose(scaled, 2*T)
+        np.testing.assert_array_equal(np.sign(scaled), np.sign(T))
+        self.assertAlmostEqual(np.abs(scaled).sum(1).mean(), 8.)
+
+    def test_typenorm_per_receiver_with_mixed_signs_and_unequal_counts(self):
+        H = np.array([[2., -4.], [8., -3.]])
+        T = np.array([[1., -1., -1.], [2., -2., -1.], [3., -1., -2.]])
+        h, t = np.array([0, 1]), np.array([0, 0, 1])
         blocks = grid.normalize(H, T, h, t, "typenorm")
-        np.testing.assert_allclose(grid.block_totals(blocks, t), grid.block_totals(H, h))
+        # Target type 0 has two receivers and type 1 has one.
+        np.testing.assert_allclose(blocks, [[2/3, -2/3, -4], [4/3, -4/3, -4], [6, -2, -3]])
+        np.testing.assert_array_equal(np.sign(blocks), np.sign(T))
+        for post in (0, 1):
+            for pre in (0, 1):
+                group = blocks[t == post][:, t == pre]
+                self.assertAlmostEqual(np.abs(group).sum(axis=1).mean(), abs(H[post, pre]))
+
+    def test_zero_blocks_do_not_invent_synapses(self):
+        ids = np.array([0, 1])
+        H = np.eye(2)
+        np.testing.assert_array_equal(grid.normalize(H, H, ids, ids, "typenorm"), H)
         with self.assertRaises(ValueError):
-            grid.normalize(H, np.eye(3), h, t, "typenorm")
+            grid.normalize(np.ones((2, 2)), H, ids, ids, "typenorm")
 
     def test_distance(self):
         source = dict(C=np.eye(6), tid=np.arange(6))
@@ -53,23 +71,38 @@ class GridTests(unittest.TestCase):
             p = pilot.init_params(pilot.jax.random.PRNGKey(0), net)
             np.testing.assert_allclose(p["b"], setting.bias)
 
-    def test_selection_has_no_target_inputs(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(grid, "SEEDS", (0, 1)):
+    def test_selection_ignores_later_seeds_and_extends_winners_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            fixed_runner.freeze(root, "B")
-            for i, setting in enumerate(fixed_runner.settings("B")):
-                for seed in grid.SEEDS:
+            fixed_runner.freeze(root, "B2")
+            settings, seeds = fixed_runner.fit_plan(root, "B2", "fit")
+            self.assertEqual((settings, seeds), (grid.EFFORT, (0, 1, 2)))
+            for i, setting in enumerate(settings):
+                for seed in (*seeds, 3):
                     folder = root / setting.name / str(seed)
                     folder.mkdir(parents=True)
                     status = "training_failed" if i == 0 else "completed"
-                    pd.DataFrame([dict(starts=32, status=status, excluded=0 if i==0 else 2)]).to_csv(
+                    # A stale fourth seed would reverse both tie breaks.
+                    excluded = 32 if seed == 3 and i in (1, 6) else 2
+                    pd.DataFrame([dict(seed=seed, starts=32, status=status, excluded=excluded)]).to_csv(
                         folder / "fit.csv", index=False)
             with self.assertRaises(FileNotFoundError):
-                fixed_runner.chosen(root, "B")
-            fixed_runner.select(root, "B")
-            winners = fixed_runner.chosen(root, "B")
-            self.assertEqual(winners, grid.DIAL + (grid.EFFORT[1], grid.EFFORT[6]))
+                fixed_runner.fit_plan(root, "B2", "extend")
+            fixed_runner.select(root, "B2")
+            table = pd.read_csv(root / "selection.csv")
+            self.assertTrue(table.starts.eq(96).all())
+            self.assertTrue(table.loc[table.selected, "exclusion_pct"].eq(6.25).all())
+            winners, remaining = fixed_runner.fit_plan(root, "B2", "extend")
+            self.assertEqual(winners, (grid.EFFORT[1], grid.EFFORT[6]))
+            self.assertEqual(seeds + remaining, tuple(range(10)))
+            self.assertEqual(fixed_runner.chosen(root, "B2"), winners)
             self.assertIsNone(grid.choose("C", {}))
+
+    def test_dial_is_independent(self):
+        self.assertEqual(fixed_runner.fit_plan(None, "B1", "fit"), (grid.DIAL, grid.SEEDS))
+        self.assertEqual(fixed_runner.chosen(None, "B1"), grid.DIAL)
+        for part in ("B1", "B2"):
+            self.assertLess(kaggle_grids.BUDGETS[part], 7*3600)
 
     def test_report_and_partial_condition(self):
         checks = {"fafb": dict(status="aligned", distance=.2, input_ratio=.7),
@@ -88,10 +121,10 @@ class GridTests(unittest.TestCase):
     def test_launcher_orders_selection_before_swaps(self):
         with patch.object(kaggle_grids.subprocess, "Popen") as start:
             start.return_value.wait.return_value = 0
-            kaggle_grids.launch("B", ".", "unused")
+            kaggle_grids.launch("B2", ".", "unused")
             calls = [c.args[0] for c in start.call_args_list]
             phases = [cmd[cmd.index("--phase")+1] for cmd in calls]
-            self.assertEqual(list(dict.fromkeys(phases)), ["freeze", "fit", "select", "evaluate", "collect"])
+            self.assertEqual(list(dict.fromkeys(phases)), ["freeze", "fit", "select", "extend", "evaluate", "collect"])
 
     def test_snapshot_and_full_eval_from_mocked_fit(self):
         net = dict(N=6, types=np.array(pilot.TYPES), tid=np.arange(6), model="A",
