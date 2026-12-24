@@ -15,11 +15,13 @@ import pandas as pd
 class TestBaselines(unittest.TestCase):
     def test_design_and_cells(self):
         self.assertEqual(len(b.METHODS), 11)
-        self.assertEqual(b.PARTS, {"BL1": ("A", "B"), "BL2": ("C", "Ceq")})
+        self.assertEqual(b.PARTS, {"BL1": ("A", "B"), "BL2": ("C", "Ceq"),
+                                   "BL_A": ("A",), "BL_B": ("B",), "BL_C": ("C",), "BL_Ceq": ("Ceq",)})
         self.assertEqual((len(b.h.ADAPT), len(r.fit.CUES), b.h.LR, b.h.STEPS), (16, 32, .03, 200))
         self.assertEqual((b.grid.SETTLE, b.h.LONG_STEPS), (50, 200))
         cells = json.loads(Path(__file__).with_name("tta_baselines.ipynb").read_text())["cells"]
-        self.assertEqual(len(cells), 2)
+        cells += json.loads(Path(__file__).with_name("tta_single.ipynb").read_text())["cells"]
+        self.assertEqual(len(cells), 6)
         with patch.object(kg, "_launch") as launch:
             for part, cell in zip(b.PARTS, cells):
                 compile("".join(cell["source"]), part, "exec")
@@ -40,20 +42,20 @@ class TestBaselines(unittest.TestCase):
             for name in b.SAFE:
                 u = jnp.zeros(8 if name == b.NEURON else 6)
                 step = jax.eval_shape(lambda x: b.stable_step(
-                    x, (x, x), 1, params, arrays, jnp.asarray(b.h.ADAPT), ref, feat, "A", name), u)
+                    x, (x, x), 1, params, arrays, jnp.asarray(b.h.ADAPT), ref, feat, "A", name, 1.), u)
                 self.assertEqual(step[0].shape, u.shape)
                 self.assertEqual(step[2].shape, ())
 
     def test_guard_clipping_and_best(self):
         states = jnp.ones((b.START+3, 1, 2)).at[-1,0,0].set(10.)
-        self.assertFalse(bool(b.guard(states, jnp.array([0]))[1]))
+        self.assertFalse(bool(b.guard(states, jnp.array([0]), 1.)[1]))
         self.assertTrue(bool(b.guard(states*1. + jnp.zeros_like(states).at[-1].set(1),
-                                     jnp.array([0]))[1]))
+                                     jnp.array([0]), 1.)[1]))
         np.testing.assert_allclose(b.clip(jnp.array([3., 4.])), [.6, .8])
         def fake(u, state, step, *args):
-            return u+2, state, [2., 1., .01][step-1], [True, step == 3, True]
+            return u+2, state, [2., 1., .01][step-1], [True, step == 3, False, True]
         with patch.object(b, "stable_step", side_effect=fake):
-            g, meta = b.stable_fit({}, {}, None, {}, {}, "A", b.STABLE)
+            g, meta = b.stable_fit({}, {}, None, {}, {}, "A", b.STABLE, 1.)
         self.assertEqual(meta["selected"], 1)
         self.assertIn("10x", meta["warning"])
         np.testing.assert_allclose(g, 3*np.tanh(2.), rtol=1e-6)
@@ -91,10 +93,57 @@ class TestBaselines(unittest.TestCase):
 
     def test_jacobian(self):
         W = np.diag([8., 4., 3., 2., 1., .5])
-        np.testing.assert_allclose(b.eigenvalues(W, np.zeros(6), np.zeros(6), "A"),
-                                   [1., 0., -.25, -.5, -.75, 0.])
-        np.testing.assert_allclose(b.eigenvalues(W, np.array([-1,11,1,1,1,1]), np.zeros(6), "C"),
-                                   [2,1,0,-.5,-1,0])
+        vals, radius = b.eigenvalues(W, np.zeros(6), np.zeros(6), "A", np.ones(6))
+        np.testing.assert_allclose(vals, [1., 0., -.25, -.5, -.75, 0.])
+        self.assertAlmostEqual(radius, 1+b.pilot.DT)
+        # Inactive cell 0 is absent from the reported six values but dominates rho.
+        tau = np.array([.01, 2., 4., 1., .5, 3.])
+        W[2,3], W[3,2], W[3,0] = 1., -2., 3.
+        vals, radius = b.eigenvalues(W, np.array([-1,11,1,1,1,1]), np.zeros(6), "C", tau)
+        J = (np.diag([0,0,1,1,1,1])@W-np.eye(6))/tau[:,None]
+        expected = np.linalg.eigvals(J)
+        np.testing.assert_allclose(np.sort_complex(vals[:5]), np.sort_complex(expected[expected.real > -99]))
+        self.assertAlmostEqual(abs(vals[-1]), np.abs(expected).min())
+        self.assertAlmostEqual(radius, max(abs(np.linalg.eigvals(np.eye(6)+b.pilot.DT*J))))
+        self.assertAlmostEqual(radius, 9.)
+
+    def test_rectified_cue_mean_and_strict_threshold(self):
+        states = jnp.zeros((b.START+2, 16, 3))
+        states = states.at[b.START, :8].set(jnp.array([3., 4., -12.]))
+        epg = jnp.arange(3)
+        self.assertEqual(float(b.epg_norm(states, epg)[0].mean()), 2.5)
+        self.assertFalse(bool(b.guard(states, epg, 5.)[2]))
+        self.assertTrue(bool(b.guard(states, epg, 5.1)[2]))
+
+    def test_collapse_all_safe_and_random(self):
+        def fake(u, state, step, *args):
+            return u+1, state, 1./step, [True, False, step == 2, True]
+        with patch.object(b, "stable_step", side_effect=fake):
+            for method in b.SAFE:
+                gain, meta = b.stable_fit({}, {"tid":np.arange(9)}, None, {}, {}, "A", method, 2.)
+                np.testing.assert_allclose(gain, 0.)
+                self.assertEqual(meta["warning"], "EPG collapse below 0.5x unadapted at 1")
+                self.assertEqual(meta["collapse_rejections"], 1)
+        starts = np.arange(18.).reshape(3,6)
+        with patch.object(b, "search_loss", side_effect=[(5.,1.), (.01,.9), (0.,3.)]) as loss:
+            gain, meta = b.search(b.RANDOM, starts, {}, {}, None, None, "A", 2.)
+            self.assertEqual(loss.call_count, 2)
+            np.testing.assert_allclose(gain, starts[0])
+            self.assertEqual(meta["collapse_rejections"], 1)
+            self.assertEqual(meta["warning"], "EPG collapse below 0.5x unadapted at 1")
+        with patch.object(b, "search_loss", return_value=(1.,.1)):
+            with self.assertRaisesRegex(b.Collapse, "unadapted at 0"):
+                b.search(b.RANDOM, starts, {}, {}, None, None, "A", 2.)
+
+    def test_relative_coral_and_independent_masks(self):
+        mu, cov = jnp.array([3.,4.]), jnp.array([[2.,1.],[1.,2.]])
+        obs = (mu*2, cov*3)
+        self.assertAlmostEqual(float(b.coral_loss(obs, (mu, cov))), 5.)
+        for source, expected, masked in (((mu, cov*1e-8), 1., 1), ((mu*0, cov), 4., 1),
+                                         ((mu*0, cov*0), 0., 2)):
+            self.assertAlmostEqual(float(b.coral_loss(obs, source)), expected)
+            self.assertEqual(int(b.coral_terms(source)[1].sum()), masked)
+        self.assertFalse(bool(b.coral_terms((jnp.array([1e-6]),cov))[1][0]))
 
     def test_bootstrap_and_gap(self):
         table = pd.MultiIndex.from_product([["A"], b.d.SEEDS, ["fafb","mcns"], b.METHODS],
@@ -110,18 +159,18 @@ class TestBaselines(unittest.TestCase):
 
     def test_missing_source_and_collect(self):
         with (TemporaryDirectory() as tmp, patch.object(r.d, "TARGETS", ("fafb",)),
-              patch.object(r, "jobs", return_value=[("A", 10)]),
+              patch.object(r, "jobs", side_effect=lambda part: [(b.PARTS[part][0], 10)]),
               patch.object(r.fit, "train", side_effect=AssertionError("retraining")),
               patch.object(b.pilot, "run", side_effect=AssertionError("trajectory"))):
             root = Path(tmp)
-            for part in ("BL1", "BL2"):
-                model = "A" if part == "BL1" else "C"
-                r.jobs.return_value = [(model, 10)]
+            for part in ("BL1", "BL_A", "BL_Ceq"):
+                model = b.PARTS[part][0]
                 r.run_seed(root, r.Confirmation([]), model, 10, dict(N=6), {},
                            {"fafb": dict(status="aligned")})
                 r.collect(root, part)
             rows = pd.read_csv(root/"failures.csv")
             self.assertEqual(len(rows), 22)
+            self.assertEqual(set(rows.model), {"A","Ceq"})
             self.assertTrue(rows.reason.str.contains("Missing PR #13").all())
 
     def test_mocked_complete_target(self):
@@ -129,26 +178,39 @@ class TestBaselines(unittest.TestCase):
                     change=0., native_change=0., epg_norm_ratio=1., cue_off_norm=1.,
                     min_epg_norm_ratio=1., max_epg_norm_ratio=1., start_norm=1.)
         params = dict(b=np.zeros(6), ltau=np.zeros(6), Z=np.zeros((6,6)), lw0=np.array(0.))
-        source = params, np.eye(6), [dict(item, lost200=True)]+[item]*31, {}
-        net = dict(name="fafb", tid=np.arange(6), C=np.eye(6), sgn=np.ones(6))
+        ref = dict(coral=(np.zeros(6), np.eye(6)))
+        source = params, np.eye(6), [dict(item, lost200=True)]+[item]*31, ref
+        def mock_fit(dest, method, *args):
+            if method == b.RANDOM:
+                raise b.Collapse(b.collapse_message(0))
+            return np.eye(6), np.zeros(6), {}
+        net = dict(name="fafb", epg=np.arange(3), ang=np.zeros(3), tid=np.arange(6), C=np.eye(6), sgn=np.ones(6))
         checks = {"fafb": dict(status="aligned", rotation_rad=0., mirrored=False,
                                 target_to_source=list(range(6)))}
         with (TemporaryDirectory() as tmp, patch.object(r.d, "TARGETS", ("fafb",)),
               patch.object(r, "jobs", return_value=[("A", 10)]),
               patch.object(r, "load_source", return_value=source),
+              patch.object(b, "unadapted_norm", return_value=2.) as reference,
               patch.object(r.fit, "measure", return_value=([item]*32, np.zeros((32,6)))),
-              patch.object(b, "adapt", return_value=(np.eye(6), np.zeros(6), {})) as adapt):
+              patch.object(b, "adapt", side_effect=mock_fit) as adapt):
             root = Path(tmp)
             for _ in range(2):
                 r.run_seed(root, None, "A", 10, net, {"fafb":net}, checks)
             r.collect(root, "BL1")
+            reference.assert_called_once()
             self.assertEqual(adapt.call_count, 11)
-            self.assertEqual(len(list(root.rglob("fit.npz"))), 11)
+            self.assertEqual(pd.read_csv(root/"per_seed.csv").m0.count(), 7)
+            self.assertIn("discrete_spectral_radius", pd.read_csv(root/"eig.csv"))
+            self.assertEqual(len(list(root.rglob("fit.npz"))), 10)
             self.assertEqual(len(pd.read_csv(root/"eig.csv")), 64)
-            self.assertEqual(len(pd.read_csv(root/"summary.csv")), 11)
-            self.assertTrue(pd.read_csv(root/"failures.csv").empty)
+            summary = pd.read_csv(root/"summary.csv").set_index("method")
+            self.assertEqual(len(summary), 11)
+            self.assertEqual(summary.loc[b.CORAL, "coral_masked_terms"], 1)
+            self.assertEqual(summary.loc[b.RANDOM, "collapse_rejections"], 1)
+            failures = pd.read_csv(root/"failures.csv")
+            self.assertEqual(failures.warning.tolist(), [b.collapse_message(0)])
             table = pd.read_csv(root/"per_seed.csv")
-            self.assertEqual(table.eligible.tolist(), [31]*11)
+            self.assertEqual(table.eligible.dropna().tolist(), [31]*10)
             self.assertTrue(table.gap_closed.isna().all())
 
     def test_resume_from_fit(self):
@@ -160,4 +222,4 @@ class TestBaselines(unittest.TestCase):
                      method=b.ENTROPY, W=np.eye(6), metadata=json.dumps(dict(fit_seconds=2)))
             with self.assertRaisesRegex(ValueError, "mock evaluation"):
                 r.evaluate(root, b.d.setting("A"), 10, {}, {"name":"fafb"},
-                           {"target_to_source":[]}, ({},None,None,None), b.ENTROPY, {})
+                           {"target_to_source":[]}, ({},None,None,None), b.ENTROPY, {}, {})
