@@ -168,3 +168,5 @@ The scan leaves the regular run's default settling time unchanged.
 See the [HTTA v1.1 confirmation protocol](CONFIRMATION.md) for H3 and H4.
 
 [PRINCIPLE v1](PRINCIPLE.md) covers coarse-graining and leave-one-fly-out training.
+
+[Exploratory TTA baselines](TTA_BASELINES.md) use PR #13 fitted sources only.
