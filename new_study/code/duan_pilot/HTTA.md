@@ -41,8 +41,11 @@ An existing protocol with incompatible settings is rejected.
 5. The three unsupervised fits are HTTA-6-mean, HTTA-6-meanstd and
    HTTA-36-mean. Sum squared relative deviations over the six type means.
    For meanstd add half the corresponding sum for standard deviations.
-   Use the source value as denominator. Zero required denominators are
-   reported as undefined. No epsilon or imputation is applied.
+   Use the source value as denominator. Exclude mean and standard deviation terms independently when their
+   reference is below 1e-6. Exactly 1e-6 stays eligible. A fit with no
+   remaining terms is undefined. Per-type flags and counts appear in
+   `setpoints.csv`, per-fit counts in `per_seed.csv` and counts keyed by
+   seed in `summary.csv`. Unused terms have blank counts.
 6. Compare against unchanged no_refit, CTIN-static (PR #11 absolute input
    per postsynaptic neuron per type pair), and a supervised six-gain oracle.
    The oracle alone uses the task loss on the same 16 adaptation cues and

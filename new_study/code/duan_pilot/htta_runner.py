@@ -24,7 +24,8 @@ def protocol(root, part):
     spec = dict(label=h.LABEL, part=part, models=h.PARTS[part], targets=grid.TARGETS,
                 seeds=grid.SEEDS, methods=h.METHODS, optimizer="Adam", lr=h.LR,
                 updates=h.STEPS, adaptation_rad=h.ADAPT.tolist(), evaluation_rad=fit.CUES.tolist(),
-                settle=grid.SETTLE, hold=h.LONG_STEPS, gap_min_pp=5, std_weight=.5)
+                settle=grid.SETTLE, hold=h.LONG_STEPS, gap_min_pp=5, std_weight=.5,
+                min_setpoint=h.MIN_SETPOINT)
     path = root / "protocol.json"
     text = json.dumps(spec, indent=2)
     if path.exists() and path.read_text() != text:
@@ -40,8 +41,8 @@ def optimize(folder, method, model, params, arrays, headings, reference):
         needed = reference if meanstd else reference[:1]
         if not np.isfinite(needed).all():
             raise FloatingPointError("Non-finite source set point")
-        if np.any(needed == 0):
-            raise ValueError("Zero reference in relative loss")
+        if np.all(needed < h.MIN_SETPOINT):
+            raise ValueError("All applicable set points below 1e-6")
     gain = jnp.zeros((6,) if size == 6 else (6, 6))
     state = (jnp.zeros_like(gain), jnp.zeros_like(gain))
     start = 0
@@ -124,7 +125,10 @@ def source(folder, setting, hb, seed, update):
     reference = np.asarray(points)
     if not bool(finite):
         reference = np.full_like(reference, np.nan)
+    excluded = reference < h.MIN_SETPOINT
     save(pd.DataFrame(dict(model=setting.model, seed=seed, cell_type=pilot.TYPES,
+                           mean_excluded=excluded[0], std_excluded=excluded[1],
+                           excluded_mean_types=excluded[0].sum(), excluded_std_types=excluded[1].sum(),
                            mean=reference[0], std=reference[1],
                            finite=bool(finite) and np.isfinite(reference).all())), folder / "setpoints.csv")
     controls, states = fit.measure(setting, hb, params, W, full=True)
@@ -170,7 +174,7 @@ def run_seed(root, setting, hb, targets, checks, seed, update):
         rows = pd.concat(outputs, ignore_index=True) if outputs else pd.DataFrame()
         if not rows.empty:
             save(rows.assign(**key), folder / name / "results.csv")
-        reports.append(htta_report.summarize(rows, pd.concat(statuses, ignore_index=True)).assign(**key))
+        reports.append(htta_report.summarize(rows, pd.concat(statuses, ignore_index=True), reference).assign(**key))
         print(h.LABEL, key, flush=True)
     save(pd.concat(reports, ignore_index=True), done)
 

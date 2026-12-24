@@ -1,4 +1,5 @@
 """Static inputs, abstract JAX shapes and mocks only. No rollouts or training."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -110,6 +111,7 @@ class TestHTTA(unittest.TestCase):
                    C=np.eye(6), sgn=np.ones(6), epg=np.array([0]), ang=np.zeros(1))
         checks = {"fafb": dict(status="aligned", target_to_source=list(range(6)),
                                rotation_rad=0., mirrored=False)}
+        reference = np.array([[0, 1e-6, 1, 1, 1, 1], [1, 0, 5e-7, 1, 1, 1]])
         fake = dict(diverged=False, lost200=False, profile=np.eye(16)[0],
                     change=0., native_change=0., epg_norm_ratio=1., cue_off_norm=1.,
                     min_epg_norm_ratio=1., max_epg_norm_ratio=1., start_norm=1.)
@@ -120,7 +122,7 @@ class TestHTTA(unittest.TestCase):
               patch.object(h.pilot, "run", side_effect=AssertionError("unexpected simulation")),
               patch.object(grid_fit, "train", return_value=params) as train,
               patch.object(grid_fit, "measure", return_value=([fake]*32, np.zeros((32,6)))),
-              patch.object(h, "setpoints", return_value=(np.ones((2,6)), True)),
+              patch.object(h, "setpoints", return_value=(reference, True)),
               patch.object(worker, "optimize", return_value=(jnp.zeros(6), 0.)) as opt):
             root = Path(tmp)
             for _ in range(2):
@@ -132,9 +134,20 @@ class TestHTTA(unittest.TestCase):
             self.assertEqual(len(data), 6 * 32)
             self.assertEqual(set(data.run_label), {h.LABEL})
             self.assertEqual(set(data.condition), set(h.METHODS))
-            self.assertEqual(len(pd.read_csv(root/"setpoints.csv")), 6)
+            points = pd.read_csv(root/"setpoints.csv")
+            self.assertEqual(len(points), 6)
+            self.assertEqual(points.mean_excluded.sum(), 1)
+            self.assertEqual(points.std_excluded.sum(), 2)
+            self.assertTrue(points.excluded_mean_types.eq(1).all())
+            self.assertTrue(points.excluded_std_types.eq(2).all())
+            fits = pd.read_csv(root/"per_seed.csv").set_index("condition")
+            self.assertEqual(fits.loc["HTTA-6-meanstd", "excluded_std_types"], 2)
+            self.assertTrue(np.isnan(fits.loc["HTTA-6-mean", "excluded_std_types"]))
             summary = pd.read_csv(root/"summary.csv")
             self.assertEqual(summary.gap_below_5pp.sum(), 3)
+            row = summary.set_index("condition").loc["HTTA-6-meanstd"]
+            self.assertEqual(json.loads(row.excluded_mean_types_by_seed), {"0": 1})
+            self.assertEqual(json.loads(row.excluded_std_types_by_seed), {"0": 2})
             for name in h.METHODS:
                 with np.load(root / "A"/"0"/"fafb"/name/"fit.npz", allow_pickle=False) as fit:
                     self.assertEqual(str(fit["run_label"]), h.LABEL)
@@ -151,3 +164,21 @@ class TestHTTA(unittest.TestCase):
                 self.assertEqual(update.call_args_list[0].args[2], 151)
                 self.assertEqual(loss, 200.)
                 np.testing.assert_array_equal(gains, np.ones(6))
+
+    def test_independent_setpoint_masks_and_boundary(self):
+        ref = jnp.array([[0., 1e-6, 1.], [2., 5e-7, 0.]])
+        obs = jnp.array([[9., 2e-6, 1.], [4., 9., 9.]])
+        self.assertAlmostEqual(float(h.relative_loss(obs, ref, False)), 1.)
+        value, grad = jax.value_and_grad(h.relative_loss)(obs, ref, True)
+        self.assertAlmostEqual(float(value), 1.5)
+        self.assertTrue(np.isfinite(grad).all())
+        np.testing.assert_array_equal(np.asarray(grad)[np.asarray(ref) < 1e-6], 0.)
+
+    def test_all_excluded_is_undefined(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(h, "adapt_step") as step:
+            folder = Path(tmp)
+            worker.run_method(folder, h.grid.BASE[0], "HTTA-6-meanstd", None,
+                              dict(tid=None, epg=None, ang=None), {}, None, None,
+                              dict(mirrored=False, rotation_rad=0.), np.full((2,6), 5e-7), None)
+            self.assertEqual(pd.read_csv(folder/"status.csv").status.iat[0], "undefined")
+            step.assert_not_called()
