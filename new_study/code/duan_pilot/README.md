@@ -1,5 +1,7 @@
 # Duan-style compass pilot
 
+See [exploratory wiring baselines](BASELINES.md) for CPU analysis of saved results without training or simulation.
+
 This is a rebuilt hold model. The uploaded scripts in `original/` and
 historical `PILOT_NOTES.md` document the old pilot only.
 

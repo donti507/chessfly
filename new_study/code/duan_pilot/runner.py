@@ -54,8 +54,9 @@ def prepare_targets(args, hb):
     return targets, checks
 
 
-def hold_trace(params, net, cues, settle):
-    states, finite = pilot.run(params, net, jnp.asarray(cues), t_hold=settle + LONG_STEPS, trace=True)
+def hold_trace(params, net, cues, settle, *, full=False):
+    states, finite = pilot.run(params, net, jnp.asarray(cues), t_hold=settle + LONG_STEPS,
+                               trace="full" if full else True)
     # Include the last cued state for the cue-off diagnostic.
     start = pilot.T_CUE - 1
     return states[start:], finite[start:]
@@ -68,6 +69,17 @@ def evaluate(params, net, cues, settle, transform=None):
         cues = (cues - transform["rotation_rad"]) * (-1 if mirror else 1)
     states, finite = hold_trace(params, net, cues, settle)
     return scoring.measure(states, net["angles"], finite, mirror, settle=settle)
+
+
+def export_control(args, seed, params, hb, cues, checks):
+    """Record the same own evaluation's settled full state before evaluating swaps."""
+    states, finite = hold_trace(params, hb, cues, args.settle, full=True)
+    maps = {f"pairs_{k}": check["target_to_source"] for k, check in checks.items()
+            if check["status"] == "aligned"}
+    np.savez_compressed(args.out / f"baseline_{args.model}_{seed}.npz",
+                        analysis="exploratory", model=args.model, seed=seed, settle=args.settle,
+                        states=states[args.settle], **params, **maps)
+    return scoring.measure(states[:, :, hb["epg"]], hb["angles"], finite, settle=args.settle)
 
 
 def scan_controls(hb, cues, seeds):
@@ -87,6 +99,8 @@ def parse_args(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seeds", type=int, default=10,
                         help="Number of seeds starting at 0 (default: 10)")
+    parser.add_argument("--save-baselines", action="store_true",
+                        help="Save fitted parameters and full own bumps for exploratory analysis")
     parser.add_argument("--model", choices=pilot.MODELS, help="2x2 variant (default A)")
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument("--settle-scan", action="store_true",
@@ -97,6 +111,8 @@ def parse_args(argv=None):
     if args.settle is None:
         args.settle = 50 if args.model else 20
     args.model = args.model or "A"
+    if args.save_baselines and (args.settle_scan or args.settle != 50):
+        parser.error("--save-baselines requires a settle-50 comparison")
     if args.settle < 0:
         parser.error("--settle must be nonnegative")
     if args.seeds < 1:
@@ -133,7 +149,10 @@ def main():
             print(f"Model {args.model} seed {seed} training failed: {exc}", flush=True)
             continue
         rng_drop, rng_shuffle = map(np.random.default_rng, np.random.SeedSequence(seed).spawn(2))
-        controls = evaluate(params, hb, cues, args.settle)
+        if args.save_baselines:
+            controls = export_control(args, seed, params, hb, cues, checks)
+        else:
+            controls = evaluate(params, hb, cues, args.settle)
         dropped, rescaled = swap.paired_drop10(hb, rng_drop)
         conditions = {OWN: ("hemibrain", controls)}
         for name, net in targets.items():
