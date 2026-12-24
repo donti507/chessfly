@@ -17,7 +17,7 @@ def gap_closed(adapted, plain, oracle):
     return (adapted - plain) / (oracle - plain), "defined"
 
 
-def summarize(rows, status, reference=None):
+def summarize(rows, status, reference=None, *, include_gap=True):
     table = status.copy()
     if not rows.empty:
         metrics = scoring.summarize(rows)
@@ -32,6 +32,8 @@ def summarize(rows, status, reference=None):
         excluded = np.asarray(reference) < h.MIN_SETPOINT
         table.loc[table.condition.isin(h.VARIANTS), "excluded_mean_types"] = int(excluded[0].sum())
         table.loc[table.condition.eq("HTTA-6-meanstd"), "excluded_std_types"] = int(excluded[1].sum())
+    if not include_gap:
+        return table
     for i, method in table.condition.items():
         if method in h.VARIANTS:
             value, reason = gap_closed(rates[method], rates[h.PLAIN], rates[h.ORACLE])
@@ -40,7 +42,7 @@ def summarize(rows, status, reference=None):
     return table
 
 
-def pool(table):
+def pool(table, *, include_gap=True):
     rows = []
     for (model, target, method), group in table.groupby(["model", "target", "condition"]):
         good = group.loc[group.status.eq("ok") & group.eligible.gt(0)]
@@ -55,7 +57,7 @@ def pool(table):
             result[name+"_pct"] = 100*count/result["eligible"] if result["eligible"] else np.nan
         if "median_abs_drift_deg" in good:
             result["median_seed_abs_drift_deg"] = good.median_abs_drift_deg.dropna().median()
-        if method in h.VARIANTS:
+        if include_gap and method in h.VARIANTS:
             for column in ("excluded_mean_types", "excluded_std_types"):
                 if column in group:
                     counts = group.dropna(subset=[column])

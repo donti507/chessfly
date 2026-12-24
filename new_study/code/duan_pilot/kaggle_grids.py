@@ -37,7 +37,31 @@ def launch_confirmation(part, code, base):
                        cwd=code, check=True)
 
 
-def _launch(part, code, output, budget, module, phases):
+def confirmation_roots(base, inputs):
+    """Prefer explicit roots. Otherwise use the standard H3/H4 output names."""
+    roots = []
+    for part in ("H3", "H4"):
+        name = "htta_v11_" + part
+        local = base / name
+        matches = [local] if local.is_dir() else sorted(p for p in inputs.rglob(name) if p.is_dir())
+        if len(matches) > 1:
+            raise ValueError(f"Multiple {name} directories. Specify confirmation roots explicitly.")
+        roots.extend(matches)
+    return roots
+
+
+def launch_principle(part, code, base, confirmation=None):
+    if part not in ("P1", "P2"):
+        raise ValueError(part)
+    if confirmation is None:
+        confirmation = confirmation_roots(base, Path("/kaggle/input"))
+    extra = [a for root in confirmation for a in ("--confirmation", str(Path(root).resolve()))]
+    print("PR #13 confirmation directories", confirmation, flush=True)
+    _launch(part, code, base / ("principle_v1_" + part), 5*3600 + 50*60,
+            "duan_pilot.principle_runner", ("freeze", "run", "collect"), extra)
+
+
+def _launch(part, code, output, budget, module, phases, extra=()):
     deadline = time.monotonic() + budget
     env = dict(os.environ, JAX_PLATFORMS="cpu", OPENBLAS_NUM_THREADS="1",
                OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", PYTHONUNBUFFERED="1")
@@ -49,12 +73,14 @@ def _launch(part, code, output, budget, module, phases):
         label = "HTTA v1, settings fixed before results" if part.startswith("H") else "exploratory"
         if part in ("H3", "H4"):
             label = "HTTA v1.1 CONFIRMATION"
+        if part in ("P1", "P2"):
+            label = "PRINCIPLE v1, fixed before results"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
                 cmd = [sys.executable, "-B", "-O", "-m", module,
                        "--part", part, "--phase", phase, "--out", str(Path(output).resolve()),
-                       "--worker", str(i), "--workers", str(count)]
+                       "--worker", str(i), "--workers", str(count), *extra]
                 if cpus and count > 1:
                     cmd = ["taskset", "-c", ",".join(map(str, cpus[i::count])), *cmd]
                 jobs.append(subprocess.Popen(cmd, cwd=code, env=env))

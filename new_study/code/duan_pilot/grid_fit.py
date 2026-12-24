@@ -35,9 +35,12 @@ def configured(hb, setting):
                 relative_floor=setting.relative_floor, bias_init=setting.bias)
 
 
-def make_update(net):
+def make_update(net, *, objective=None):
     # Compile once per setting per worker, then reuse for all seeds.
-    vg = jax.value_and_grad(lambda p, cues: pilot.loss(p, net, cues))
+    if objective is None:
+        def objective(p, cues):
+            return pilot.loss(p, net, cues)
+    vg = jax.value_and_grad(objective)
 
     @jax.jit
     def update(p, state, cues, lr, step):
