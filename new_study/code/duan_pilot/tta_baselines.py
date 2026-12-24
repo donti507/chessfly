@@ -112,7 +112,12 @@ def unadapted_norm(params, arrays, cues, model):
 
 
 class Collapse(ValueError):
-    """No earlier safe candidate was available."""
+    """No eligible candidate was available. Preserve counts for failed fits."""
+
+    def __init__(self, message, collapse_rejections=1, invalid_candidates=0):
+        super().__init__(message)
+        self.collapse_rejections = collapse_rejections
+        self.invalid_candidates = invalid_candidates
 
 
 def collapse_message(index):
@@ -234,16 +239,21 @@ def oracle_loss(gain, params, arrays, cues, model):
 
 
 def search(method, starts, params, arrays, cues, reference, model, m0=None):
-    collapse = ""
+    collapsed = []
     best, winner, selected, failures = np.inf, None, -1, []
     for index, initial in enumerate(starts):
         g = jnp.asarray(initial)
         if method == RANDOM:
             loss, norm = search_loss(g, params, arrays, cues, reference, model)
-            if float(norm) < .5*m0:
-                collapse = collapse_message(index)
-                break
-            loss = float(loss)
+            loss, norm = float(loss), float(norm)
+            if norm < .5*m0:
+                collapsed.append(index)
+                if not np.isfinite(loss):
+                    failures.append(str(index))
+                continue
+            if not np.isfinite(norm):
+                failures.append(str(index))
+                continue
         else:
             state = (jnp.zeros_like(g), jnp.zeros_like(g))
             for step in range(1, h.STEPS+1):
@@ -259,15 +269,16 @@ def search(method, starts, params, arrays, cues, reference, model, m0=None):
         elif loss < best:
             best, winner, selected = loss, g, index
     warning = "nonfinite candidates " + ",".join(failures) if failures else ""
-    if collapse:
-        warning = " | ".join(filter(None, (warning, collapse)))
-        if winner is None:
-            raise Collapse(warning)
+    if collapsed:
+        indices = ",".join(map(str, collapsed))
+        warning = " | ".join(filter(None, (warning, collapse_message(indices))))
     if winner is None:
+        if method == RANDOM:
+            raise Collapse(warning, len(collapsed), len(failures))
         raise FloatingPointError(warning)
     return winner, dict(loss=best, selected=selected, warning=warning,
                         nonfinite=int(bool(failures)), invalid_candidates=len(failures),
-                        collapse_rejections=int(bool(collapse)))
+                        collapse_rejections=len(collapsed))
 
 
 def adapt(folder, method, setting, seed, hb, net, params, own_W, raw, check, ref, m0):

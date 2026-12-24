@@ -115,7 +115,7 @@ class TestBaselines(unittest.TestCase):
         self.assertFalse(bool(b.guard(states, epg, 5.)[2]))
         self.assertTrue(bool(b.guard(states, epg, 5.1)[2]))
 
-    def test_collapse_all_safe_and_random(self):
+    def test_collapse_all_safe(self):
         def fake(u, state, step, *args):
             return u+1, state, 1./step, [True, False, step == 2, True]
         with patch.object(b, "stable_step", side_effect=fake):
@@ -124,16 +124,33 @@ class TestBaselines(unittest.TestCase):
                 np.testing.assert_allclose(gain, 0.)
                 self.assertEqual(meta["warning"], "EPG collapse below 0.5x unadapted at 1")
                 self.assertEqual(meta["collapse_rejections"], 1)
-        starts = np.arange(18.).reshape(3,6)
-        with patch.object(b, "search_loss", side_effect=[(5.,1.), (.01,.9), (0.,3.)]) as loss:
+
+    def test_random_search_skips_collapses_and_finishes_budget(self):
+        starts = b.candidates(b.RANDOM, "A", 10, "fafb")
+        scores = [(5., 2.)] * 200
+        scores[:5] = [(0., .1), (0., .9), (np.nan, 2.), (0., .7), (0., np.nan)]
+        scores[198] = (0., .2)
+        scores[199] = (1., 1.)  # Equality passes, even on the last candidate.
+        with patch.object(b, "search_loss", side_effect=scores) as loss:
             gain, meta = b.search(b.RANDOM, starts, {}, {}, None, None, "A", 2.)
-            self.assertEqual(loss.call_count, 2)
-            np.testing.assert_allclose(gain, starts[0])
-            self.assertEqual(meta["collapse_rejections"], 1)
-            self.assertEqual(meta["warning"], "EPG collapse below 0.5x unadapted at 1")
-        with patch.object(b, "search_loss", return_value=(1.,.1)):
-            with self.assertRaisesRegex(b.Collapse, "unadapted at 0"):
+        self.assertEqual(loss.call_count, 200)
+        np.testing.assert_allclose(gain, starts[199])
+        self.assertEqual(meta["selected"], 199)
+        self.assertEqual(meta["collapse_rejections"], 4)
+        self.assertEqual(meta["invalid_candidates"], 2)
+        self.assertEqual(meta["warning"],
+                         "nonfinite candidates 2,4 | EPG collapse below 0.5x unadapted at 0,1,3,198")
+
+    def test_random_search_exhausts_all_invalid_draws(self):
+        starts = b.candidates(b.RANDOM, "A", 10, "fafb")
+        scores = [(1., .1)] * 199 + [(np.inf, 1.)]
+        with patch.object(b, "search_loss", side_effect=scores) as loss:
+            with self.assertRaises(b.Collapse) as caught:
                 b.search(b.RANDOM, starts, {}, {}, None, None, "A", 2.)
+        self.assertEqual(loss.call_count, 200)
+        self.assertEqual(caught.exception.collapse_rejections, 199)
+        self.assertEqual(caught.exception.invalid_candidates, 1)
+        self.assertIn(b.collapse_message(",".join(map(str, range(199)))), str(caught.exception))
 
     def test_relative_coral_and_independent_masks(self):
         mu, cov = jnp.array([3.,4.]), jnp.array([[2.,1.],[1.,2.]])
@@ -182,7 +199,7 @@ class TestBaselines(unittest.TestCase):
         source = params, np.eye(6), [dict(item, lost200=True)]+[item]*31, ref
         def mock_fit(dest, method, *args):
             if method == b.RANDOM:
-                raise b.Collapse(b.collapse_message(0))
+                raise b.Collapse(b.collapse_message("0,1,2"), 3)
             return np.eye(6), np.zeros(6), {}
         net = dict(name="fafb", epg=np.arange(3), ang=np.zeros(3), tid=np.arange(6), C=np.eye(6), sgn=np.ones(6))
         checks = {"fafb": dict(status="aligned", rotation_rad=0., mirrored=False,
@@ -206,9 +223,9 @@ class TestBaselines(unittest.TestCase):
             summary = pd.read_csv(root/"summary.csv").set_index("method")
             self.assertEqual(len(summary), 11)
             self.assertEqual(summary.loc[b.CORAL, "coral_masked_terms"], 1)
-            self.assertEqual(summary.loc[b.RANDOM, "collapse_rejections"], 1)
+            self.assertEqual(summary.loc[b.RANDOM, "collapse_rejections"], 3)
             failures = pd.read_csv(root/"failures.csv")
-            self.assertEqual(failures.warning.tolist(), [b.collapse_message(0)])
+            self.assertEqual(failures.warning.tolist(), [b.collapse_message("0,1,2")])
             table = pd.read_csv(root/"per_seed.csv")
             self.assertEqual(table.eligible.dropna().tolist(), [31]*10)
             self.assertTrue(table.gap_closed.isna().all())
