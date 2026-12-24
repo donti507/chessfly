@@ -157,9 +157,10 @@ def run_seed(root, cache, model, seed, hb, targets, checks):
                 meta.update(status="failed", reason=f"{type(exc).__name__}: {exc}",
                             seconds=perf_counter()-start)
                 if isinstance(exc, b.Collapse):
-                    meta["collapse_rejections"] = 1
+                    meta["collapse_rejections"] = exc.collapse_rejections
+                    meta["invalid_candidates"] = exc.invalid_candidates
                     meta["warning"] = str(exc)
-                    meta["nonfinite"] = int("nonfinite" in str(exc))
+                    meta["nonfinite"] = int(exc.invalid_candidates > 0)
                 if isinstance(exc, FloatingPointError):
                     meta["nonfinite"] = 1
             if meta["eval_diverged"]:

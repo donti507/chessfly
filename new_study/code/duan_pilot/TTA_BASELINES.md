@@ -29,7 +29,7 @@ model, seed and target on the unadapted transferred network. Rectify EPG
 activity at the end of 50 uncued settle steps, take its L2 norm separately
 for each of the 16 adaptation cues, then average the norms. Apply the
 same measurement to every candidate including the final Adam candidate.
-If the candidate mean is strictly below 0.5 × m0, stop immediately, log
+For methods 4–9 only, if the mean is strictly below 0.5 × m0, stop and log
 "EPG collapse below 0.5x unadapted at i" with zero-based candidate i,
 and keep the best earlier safe candidate. Equality passes. No earlier
 safe candidate means an explicit failed fit. Track m0 and count each
@@ -65,9 +65,14 @@ No evaluation scores enter optimization, restarts or candidate selection.
    entropy over hold samples of the rectified mean EPG profile in 16
    native angular bins, circular linear interpolation for empty bins as
    in v3. Temperature 1.
-10. RandomSearch evaluates up to 200 independent six-dimensional log-gains
-    uniform on [−1.5, 1.5], retaining the earliest lowest finite method 3
-    loss. Apply the same collapse stop above and record invalid candidates.
+10. RandomSearch evaluates all 200 independent six-dimensional log-gains
+    uniform on [−1.5, 1.5]. Skip candidates with mean settled EPG norm
+    below 0.5 × m0 and continue through the last draw. Equality passes.
+    Among candidates with finite norm and finite method 3 loss that pass
+    this guard, retain the lowest loss, breaking ties by earliest index.
+    Raise Collapse only if none qualify. Record the full integer count in
+    collapse_rejections and list every zero-based collapsed index in the
+    warning, including on failed fits. Report nonfinite candidates separately.
 11. Oracle-5 uses five supervised PR #13 oracle fits, 200 updates each.
     Start once at zero and four times uniform on [−1.5, 1.5]. Rank final
     gains only by the existing supervised task loss on the 16 adaptation
