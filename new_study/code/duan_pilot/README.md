@@ -164,3 +164,5 @@ The scan leaves the regular run's default settling time unchanged.
   absolute drifts by condition. Count exclusions once using own hemibrain.
   The runner saves outputs before flagging zero eligible shuffle failures.
   Inspect the actual shuffle failure fraction. No required fraction was specified.
+
+See the [HTTA v1.1 confirmation protocol](CONFIRMATION.md) for H3 and H4.

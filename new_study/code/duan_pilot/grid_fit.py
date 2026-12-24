@@ -20,13 +20,13 @@ CUES = np.linspace(-np.pi, np.pi, grid.HEADINGS, endpoint=False)
 
 def save_csv(frame, path):
     tmp = path.with_suffix(".tmp")
-    frame.assign(analysis=grid.LABEL).to_csv(tmp, index=False)
+    frame.assign(analysis=frame.get("run_label", grid.LABEL)).to_csv(tmp, index=False)
     tmp.replace(path)
 
 
 def save_npz(path, **values):
     tmp = path.with_suffix(".tmp.npz")
-    np.savez_compressed(tmp, analysis=grid.LABEL, **values)
+    np.savez_compressed(tmp, analysis=values.get("run_label", grid.LABEL), **values)
     tmp.replace(path)
 
 
