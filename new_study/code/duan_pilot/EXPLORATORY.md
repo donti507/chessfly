@@ -1,13 +1,13 @@
 # Exploratory fixed grids
 
 Base revision `108ddd4` (PR #8). This experiment is separate from the legacy
-runner. Its two CPU cells are in [exploratory.ipynb](exploratory.ipynb).
+runner. Its three CPU cells are in [exploratory.ipynb](exploratory.ipynb).
 Attach just this checkout to Kaggle with the network ZIP intact. Use CPU
 JAX, NumPy, pandas, SciPy and Matplotlib. Each cell is independent.
 
 ## Fixed design
 
-Both parts use hemibrain training, ten seeds (0 through 9), 32 evenly
+All three cells use hemibrain training, ten seeds (0 through 9), 32 evenly
 spaced test cues, 20 cue steps, 50 uncued settling steps and the next
 200 steps for scoring. The training hold remains 180 steps. No X1 or
 eligibility rules change. Each worker uses the same seed schedule and
@@ -16,8 +16,8 @@ paired drop and shuffle streams as PR #8.
 | Cell | Settings | Fits | Full evaluation |
 |---|---|---:|---|
 | A | A/B sigmoid, C/D ReLU cap 10, type-pair gains for A/C and presynaptic gains for B/D | 40 | All four |
-| B | C-type saturation dial, caps 1, 2, 5, 10 and softplus temperatures 0.1, 0.5, 1 | 70 | All seven |
-| B | C and D, cap 10, 3 learning rates × 2 biases each | 120 | One selected setting per model if available |
+| B1 | C-type saturation dial, caps 1, 2, 5, 10 and softplus temperatures 0.1, 0.5, 1 | 70 | All seven |
+| B2 | C and D, cap 10, 3 learning rates × 2 biases each | Up to 50 | One selected setting per model if available |
 
 Base and dial use the original 1,500 Adam updates, initial learning rate
 0.03, initial bias −2 and fixed silence threshold 0.05. Softplus is
@@ -31,15 +31,20 @@ is 5% of that model's own mean EPG activity across the current training
 batch and hold steps. Stop gradients through this reference. This online
 definition avoids needing the final fitted activity before training.
 
-All candidates are evaluated on own hemibrain before the selection file
-is saved. Only settings with ten completed fits and 320 starts qualify.
+B2 first fits the 12 candidates on seeds 0, 1 and 2 only (36 fits).
+Only settings with all three fits and 96 own-hemibrain starts qualify.
 Within C and D separately, minimize pooled own excluded starts. Resolve
 exact ties by the fixed order above. Below 5% is a goal, not a threshold
 for extending the search. If none qualify, no winner is substituted.
-Failures appear in the fit tables. The launcher writes `selection.csv`
-before launching any Part B swaps. The evaluation reads that table and
-uses the stored parameters without retraining. The selection rate is
-in-sample. No transfer outcome enters selection.
+The launcher saves the 96-start comparisons to `selection.csv` before
+any later seeds or swap evaluation. Each candidate's `selection_fits.csv`
+records the three individual fits.
+
+Only the selected settings receive seeds 3–9 (up to 14 additional fits).
+Reuse the saved parameters for seeds 0–2. Evaluate each selected setting
+on all ten seeds and record its full `fits.csv`. The ten-seed summary
+includes the three selection seeds. No transfer outcome or subsequent
+seed changes selection. B1 independently evaluates all seven dial settings.
 
 ## Wiring and transfer
 
@@ -58,15 +63,23 @@ j. Distance is `||M_target − M_hemi||_F / ||M_hemi||_F`. Input ratio is
 `(sum C_target / N_target) / (sum C_hemi / N_hemi)`. These quantities are
 fixed across settings and seeds.
 
-The interventions instead operate on **signed fitted W**, after gain
-transfer. Rows are postsynaptic. Plain is `swap_<target>_no_refit`.
-`swap_<target>_inputnorm` multiplies all W entries by the ratio of
-hemibrain to target mean signed row sum. `swap_<target>_typenorm` uses
-the ratio of signed block sums separately for every ordered cell-type pair.
-Signed totals allow cancellation and can produce negative or large factors.
-These conditions test net input, not absolute synaptic strength.
-Zero-to-zero uses factor 1. When a nonzero reference would require scaling
-a zero target sum, skip only that condition and record why. No imputation.
+The interventions use fitted W after gain transfer. Rows are postsynaptic.
+Plain is `swap_<target>_no_refit`. Both normalizations compute scale factors
+from **absolute weights** and apply them to the original signed target W.
+Excitatory and inhibitory magnitudes therefore add without cancellation.
+No factor reverses a sign.
+
+- `swap_<target>_inputnorm` uses one factor. For each fly, sum |W| over
+  all edges and divide by the number of receiving cells. Divide the
+  hemibrain value by the target value.
+- `swap_<target>_typenorm` uses a factor for each ordered pair of types.
+  For each fly, sum |W| over that block and divide by the number of
+  postsynaptic neurons of that type in that fly, including zero-input
+  receivers. Divide the hemibrain block mean by the target block mean.
+
+Two zero values use factor 1. A zero source with positive target uses
+factor 0. If a positive source would require scaling a zero target,
+skip only that condition and record why. No edges are added.
 Bias, time constants and cues are unchanged.
 
 ## Outputs and recovery
@@ -83,9 +96,12 @@ settling offset and all 32 full settled own states in cue order. Load
 with `allow_pickle=False`. Numerical failures are recorded without retries.
 `skipped.csv` lists impossible normalization conditions.
 
-Each launcher limits elapsed time to 8 hours 45 minutes and uses up to
-four CPU workers. These are execution limits, not measured finish times.
-Part B has 465,000 training updates. Completion depends on hardware.
+Part A has an 8 h 45 min limit. B1 and B2 each have a 6 h 45 min
+limit and their own output folders. B1 has 105,000 training updates and
+B2 has at most 150,000. These are execution limits, not measured finish
+times. Completion depends on hardware. Each cell uses up to four CPU workers.
+Part A uses a fresh directory, `duan_exploratory_abs_A`, to avoid reusing
+previous results from signed normalization.
 A timeout stops the cell explicitly. Rerun with the same output directory
 to reuse complete seeds and resume Adam every 250 steps. Preserve or copy
 the output tree back into the writable directory after a Kaggle restart.

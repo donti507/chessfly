@@ -11,7 +11,24 @@ from . import grid, grid_fit as fit, grid_eval, runner, pilot
 
 
 def settings(part):
-    return grid.BASE if part == "A" else grid.EFFORT + grid.DIAL
+    return {"A": grid.BASE, "B1": grid.DIAL, "B2": grid.EFFORT}[part]
+
+
+def initial_seeds(part):
+    return grid.SELECTION_SEEDS if part == "B2" else grid.SEEDS
+
+
+def fit_plan(root, part, phase):
+    if phase == "fit":
+        return settings(part), initial_seeds(part)
+    if phase == "extend" and part == "B2":
+        return chosen(root, part), tuple(i for i in grid.SEEDS if i not in grid.SELECTION_SEEDS)
+    raise ValueError(f"Unexpected fit phase {phase} for {part}")
+
+
+def fit_table(directory, seeds):
+    return pd.concat([pd.read_csv(directory / str(i) / "fit.csv") for i in seeds],
+                     ignore_index=True)
 
 
 def freeze(root, part):
@@ -19,7 +36,10 @@ def freeze(root, part):
     protocol = dict(analysis=grid.LABEL, part=part, settings=list(map(asdict, settings(part))),
                     targets=grid.TARGETS, modes=grid.MODES, seeds=grid.SEEDS,
                     settle=grid.SETTLE, headings=grid.HEADINGS, steps=fit.LONG_STEPS,
-                    selection="minimum pooled own exclusions among complete fits, grid order breaks ties")
+                    normalization="absolute weights per postsynaptic cell",
+                    selection_seeds=grid.SELECTION_SEEDS if part == "B2" else (),
+                    selection="minimum pooled own exclusions among complete fits, grid order breaks ties"
+                    if part == "B2" else None)
     path = root / "protocol.json"
     text = json.dumps(protocol, indent=2)
     if path.exists() and path.read_text() != text:
@@ -29,18 +49,20 @@ def freeze(root, part):
 
 def select(root, part):
     rows, counts = [], {}
+    seeds = initial_seeds(part)
     for setting in settings(part):
         directory = root / setting.name
-        table = pd.concat([pd.read_csv(directory / str(i) / "fit.csv") for i in grid.SEEDS],
-                          ignore_index=True)
-        fit.save_csv(table, directory / "fits.csv")
-        complete = table.status.eq("completed").all() and table.starts.eq(grid.HEADINGS).all()
+        table = fit_table(directory, seeds)
+        fit.save_csv(table, directory / ("selection_fits.csv" if part == "B2" else "fits.csv"))
+        complete = (table.seed.tolist() == list(seeds) and table.status.eq("completed").all()
+                    and table.starts.eq(grid.HEADINGS).all() and table.excluded.notna().all())
         excluded = int(table.excluded.sum()) if complete else None
         counts[setting.name] = excluded
         rows.append(dict(**asdict(setting), complete=complete, excluded=excluded,
-                         exclusion_pct=100*excluded/(grid.HEADINGS*len(grid.SEEDS)) if complete else None))
+                         seeds=",".join(map(str, seeds)), starts=int(table.starts.sum()),
+                         exclusion_pct=100*excluded/(grid.HEADINGS*len(seeds)) if complete else None))
     result = pd.DataFrame(rows)
-    if part == "B":
+    if part == "B2":
         candidates = result[result.relative_floor].copy()
         winners = [grid.choose(m, counts) for m in "CD"]
         candidates["selected"] = candidates.name.isin([s.name for s in winners if s])
@@ -50,17 +72,17 @@ def select(root, part):
 
 
 def chosen(root, part):
-    if part == "A":
-        return grid.BASE
+    if part != "B2":
+        return settings(part)
     table = pd.read_csv(root / "selection.csv")
     winners = set(table.loc[table.selected, "name"])
-    return grid.DIAL + tuple(s for s in grid.EFFORT if s.name in winners)
+    return tuple(s for s in grid.EFFORT if s.name in winners)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--part", required=True, choices=["A", "B"])
-    parser.add_argument("--phase", choices=["freeze", "fit", "select", "evaluate", "collect"], required=True)
+    parser.add_argument("--part", required=True, choices=["A", "B1", "B2"])
+    parser.add_argument("--phase", choices=["freeze", "fit", "select", "extend", "evaluate", "collect"], required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--worker", type=int, default=0)
     parser.add_argument("--workers", type=int, default=1)
@@ -78,6 +100,8 @@ def main():
         checks = json.loads((root / "worker0/alignment.json").read_text())
         rows = []
         for s in chosen(root, part):
+            if part == "B2":
+                fit.save_csv(fit_table(root / s.name, grid.SEEDS), root / s.name / "fits.csv")
             rows.extend(grid_eval.collect(s, root / s.name, checks))
         fit.save_csv(pd.DataFrame(rows), root / "dose_response.csv")
         print(grid.LABEL, pd.DataFrame(rows).to_string(index=False))
@@ -89,12 +113,13 @@ def main():
     hb, = runner.load_networks(runner.ARCHIVE, tmp, ("hemibrain",))
     if set(hb["types"]) != set(pilot.TYPES):
         raise ValueError("Incomplete hemibrain")
-    if args.phase == "fit":
-        for i, setting in enumerate(settings(part)):
+    if args.phase in ("fit", "extend"):
+        candidates, seeds = fit_plan(root, part, args.phase)
+        for i, setting in enumerate(candidates):
             net = fit.configured(hb, setting)
             update = fit.make_update(net)
-            for seed in grid.SEEDS:
-                if (i * len(grid.SEEDS) + seed) % args.workers == args.worker:
+            for j, seed in enumerate(seeds):
+                if (i * len(seeds) + j) % args.workers == args.worker:
                     fit.fit_one(setting, net, seed, update, root / setting.name / str(seed))
         return
     selected = chosen(root, part)

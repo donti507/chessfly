@@ -6,14 +6,20 @@ import sys
 import time
 
 
-def launch(part, code, output, budget=8*3600 + 45*60):
+BUDGETS = {"A": 8*3600 + 45*60, "B1": 6*3600 + 45*60, "B2": 6*3600 + 45*60}
+
+
+def launch(part, code, output, budget=None):
+    if budget is None:
+        budget = BUDGETS[part]
     deadline = time.monotonic() + budget
     env = dict(os.environ, JAX_PLATFORMS="cpu", OPENBLAS_NUM_THREADS="1",
                OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", PYTHONUNBUFFERED="1")
     cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
     workers = min(4, len(cpus)) or 1
-    for phase in ("freeze", "fit", "select", "evaluate", "collect"):
-        count = workers if phase in ("fit", "evaluate") else 1
+    extra = ("extend",) if part == "B2" else ()
+    for phase in ("freeze", "fit", "select", *extra, "evaluate", "collect"):
+        count = workers if phase in ("fit", "extend", "evaluate") else 1
         jobs = []
         print("exploratory", part, phase, output, flush=True)
         try:
