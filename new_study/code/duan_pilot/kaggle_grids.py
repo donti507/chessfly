@@ -95,6 +95,8 @@ def _launch(part, code, output, budget, module, phases, extra=()):
             label = "PRINCIPLE v1, fixed before results"
         if part in BASELINE_PARTS:
             label = "TTA baselines v1 review, exploratory"
+        if part in ("CF_A", "CF_C"):
+            label = "HTTA-search confirmation, design fixed before results"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
@@ -114,3 +116,11 @@ def _launch(part, code, output, budget, module, phases, extra=()):
                 if job.poll() is None:
                     job.kill()
                 job.wait()
+
+
+def launch_search_confirm(part, code, base):
+    """Train and evaluate the fixed new-seed A or C grid; resume same root."""
+    if part not in ("CF_A", "CF_C"):
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"search_confirm", 5*3600+25*60,
+            "duan_pilot.search_confirm_runner", ("freeze", "run", "collect"))
