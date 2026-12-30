@@ -238,12 +238,14 @@ def oracle_loss(gain, params, arrays, cues, model):
     return pilot.loss(params, dict(h.network(arrays, model), fixed_W=W), cues)
 
 
-def search(method, starts, params, arrays, cues, reference, model, m0=None):
+def search(method, starts, params, arrays, cues, reference, model, m0=None, counts=None):
     collapsed = []
     best, winner, selected, failures = np.inf, None, -1, []
     for index, initial in enumerate(starts):
         g = jnp.asarray(initial)
         if method == RANDOM:
+            if counts is not None:
+                counts["forward_evals"] += 1
             loss, norm = search_loss(g, params, arrays, cues, reference, model)
             loss, norm = float(loss), float(norm)
             if norm < .5*m0:
@@ -257,12 +259,17 @@ def search(method, starts, params, arrays, cues, reference, model, m0=None):
         else:
             state = (jnp.zeros_like(g), jnp.zeros_like(g))
             for step in range(1, h.STEPS+1):
+                if counts is not None:
+                    counts["forward_evals"] += 1
+                    counts["backward_evals"] += 1
                 g, state, _, ok = h.oracle_step(g, state, step, params, arrays, cues, model)
                 if not bool(ok):
                     break
             if not bool(ok):
                 failures.append(f"{index}@{step}")
                 continue
+            if counts is not None:
+                counts["forward_evals"] += 1
             loss = float(oracle_loss(g, params, arrays, cues, model))
         if not np.isfinite(loss):
             failures.append(str(index))
