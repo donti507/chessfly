@@ -41,7 +41,7 @@ class ConfirmationTests(unittest.TestCase):
         for model in ("A", "C"):
             for seed in c.SEEDS:
                 for target in ("x", "y") if model == "A" else ("x",):
-                    for method in c.METHODS:
+                    for method in c.BASE_METHODS:
                         rate = {c.PLAIN: 20, c.SEARCH: 30 if model == "A" else 50,
                                 c.STABLE: 40, c.CORAL: 25, c.ORACLE: 80}[method]
                         rows.append(dict(model=model, seed=seed, target=target, method=method,
