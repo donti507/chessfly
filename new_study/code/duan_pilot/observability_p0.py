@@ -78,11 +78,13 @@ def source(hb, model, seed, cache):
 
 
 def jacobian_check(l, params, arrays, headings, model, h=1e-4):
-    """Compare activity Jacobians; count near-switch preactivations for model C."""
+    """Compare Richardson FD to exact J; count near-switch preactivations for C."""
     with jax.enable_x64():
         l = jnp.asarray(l, dtype=jnp.float64)
-        J = obs.stats_jacobian(l, params, arrays, headings, model, h)
-        J_ad = np.asarray(jax.jacfwd(obs.activity_vector, argnums=0)(l, params, arrays, headings, model))
+        J_h = obs.stats_jacobian(l, params, arrays, headings, model, h)
+        J_half = obs.stats_jacobian(l, params, arrays, headings, model, h/2)
+        J = (4*J_half - J_h) / 3
+        J_ad = obs.exact_stats_jacobian(l, params, arrays, headings, model)
         denominator = np.linalg.norm(J_ad)
         error = np.linalg.norm(J - J_ad) / denominator if denominator else np.nan
         near = 0.
@@ -102,7 +104,7 @@ def run(cache, out):
     start = perf_counter()
     out.mkdir(parents=True, exist_ok=True)
     rows = []
-    summary = []
+    summary = ['Amendment 1 — Richardson P0c, exact JAX Jacobians; original failure preserved']
     checks = []
     os.environ['OBS_P0_CACHE'] = str(cache)
     # Both interpreter modes must pass before starting the case grid.

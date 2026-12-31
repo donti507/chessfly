@@ -94,7 +94,7 @@ def activity_vector(log_gain, params, arrays, headings, model):
 
 
 def stats_jacobian(log_gain, params, arrays, headings, model, h=1e-4):
-    """Central differences of 12 activity moments with respect to 6 log-gains."""
+    """Central differences of 12 moments; for the independent check only."""
     with jax.enable_x64():
         l = np.asarray(log_gain, float)
         def column(e):
@@ -102,6 +102,13 @@ def stats_jacobian(log_gain, params, arrays, headings, model, h=1e-4):
             minus = activity_vector(l - h * e, params, arrays, headings, model)
             return np.asarray(plus - minus) / (2 * h)
         return np.column_stack([column(e) for e in np.eye(6)])
+
+
+def exact_stats_jacobian(log_gain, params, arrays, headings, model):
+    """Exact derivative of the finite-time activity vector (Amendment 1)."""
+    with jax.enable_x64():
+        l = jnp.asarray(log_gain, dtype=jnp.float64)
+        return np.asarray(jax.jacfwd(activity_vector, argnums=0)(l, params, arrays, headings, model))
 
 
 @partial(jax.jit, static_argnames=("model",))
@@ -119,13 +126,18 @@ def local_recovery(params, arrays, headings, reference, model):
     with jax.enable_x64():
         def residual(l):
             return np.asarray(activity_residual(l, params, arrays, headings, reference, model))
-        fit = least_squares(residual, np.zeros(6), method="trf", xtol=1e-12, ftol=1e-12, gtol=1e-12)
-        J = stats_jacobian(fit.x, params, arrays, headings, model)
+        def jacobian(l):
+            return np.asarray(jax.jacfwd(activity_residual, argnums=0)(
+                jnp.asarray(l, dtype=jnp.float64), params, arrays, headings, reference, model))
+        fit = least_squares(residual, np.zeros(6), jac=jacobian, method="trf",
+                            xtol=1e-12, ftol=1e-12, gtol=1e-12)
+        J = exact_stats_jacobian(fit.x, params, arrays, headings, model)
     return fit.x, float(np.linalg.cond(J)), bool(fit.success)
 
 
-def observability_index(J, grad_F, rtol=1e-3):
-    """Fraction of the functional gradient in weakly observed directions."""
+def observability_index(log_gain, params, arrays, headings, model, grad_F, rtol=1e-3):
+    """Fraction of the functional gradient in weakly observed directions of exact J."""
+    J = exact_stats_jacobian(log_gain, params, arrays, headings, model)
     _, s, Vh = np.linalg.svd(J, full_matrices=True)
     norm = np.linalg.norm(grad_F)
     if norm == 0:

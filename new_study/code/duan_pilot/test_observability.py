@@ -149,7 +149,19 @@ def test_bootstrap_missing_seed():
     assert_allclose(np.percentile(secondary[1:], [2.5, 97.5]), [2., 2.])
 
 
-def test_observability_index():
+def test_observability_index(monkeypatch):
     J = np.diag([1., 1., 1., 1., 1., 1e-4])
-    assert_allclose(obs.observability_index(J, np.array([3., 0, 0, 0, 0, 4.])), .8)
-    assert np.isnan(obs.observability_index(J, np.zeros(6)))
+    params, arrays = toy('A')
+    l = np.zeros(6)
+    headings = htta.cues()
+    # Verify the projection and that it obtains J from the exact derivative path.
+    args = (l, params, arrays, headings, 'A')
+    calls = []
+    def exact(*received):
+        calls.append(received)
+        return J
+    monkeypatch.setattr(obs, 'exact_stats_jacobian', exact)
+    assert_allclose(obs.observability_index(*args, np.array([3., 0, 0, 0, 0, 4.])), .8)
+    assert np.isnan(obs.observability_index(*args, np.zeros(6)))
+    assert len(calls) == 2
+    assert all(all(a is b for a, b in zip(call, args)) for call in calls)
