@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
-from scipy.special import logit
+from scipy.special import expit, logit
 
 from . import theory_check as th, kaggle_grids
 
@@ -40,12 +40,27 @@ class TheoryTests(unittest.TestCase):
             self.assertAlmostEqual((lam(h,0)-lam(-h,0))/(2*h), -1/(1-h*h), places=10)
             self.assertAlmostEqual((lam(0,h)-lam(0,-h))/(2*h), 1., places=10)
 
+    def test_newton_perturbed_bump(self):
+        theta = 2*np.pi*np.arange(192)/192
+        z = 2*np.cos(theta)
+        r = expit(z)
+        # Choose the cosine weight so this nonuniform sigmoid bump is an exact root.
+        W = 2*np.cos(theta[:, None]-theta[None, :])/(np.cos(theta) @ r)
+        tangent = 2*np.sin(theta)*r*(1-r)
+        initial = expit(1.8*np.cos(theta))
+        solved, residual, steps, ok = th.newton(W, initial, np.zeros(192), "A", 10.,
+                                                tangent, dict(forward_evals=0))
+        self.assertTrue(ok)
+        self.assertLess(steps, 20)
+        self.assertLessEqual(residual, th.ROOT_TOL)
+        np.testing.assert_allclose(solved, r, atol=1e-8, rtol=0)
+
     def test_moving_point_and_fd(self):
         W = np.array([[.4, .1], [.2, .3]])
         b, tau, r = np.array([-.8, -.2]), np.ones(2), np.array([.5,.5])
         cost = dict(forward_evals=0)
         r, _, ok = th.settle(W, r, b, tau, "A", 10., cost)
-        self.assertTrue(ok)
+        self.assertNotEqual(ok, "failed")
         J,D,dd,_ = th.linearize(W,r,b,tau,"A",10.)
         _,u,v,_,_ = th.critical(J)
         H = W*np.array([1.,0.])[:,None]
@@ -58,7 +73,7 @@ class TheoryTests(unittest.TestCase):
             for sign in (-1,1):
                 M = W*np.exp(sign*h*np.array([1.,0.]))[:,None]
                 rp,_,ok = th.settle(M,r,b,tau,"A",10.,cost)
-                self.assertTrue(ok)
+                self.assertNotEqual(ok, "failed")
                 vals.append(th.critical(th.linearize(M,rp,b,tau,"A",10.)[0],v)[0])
             errors.append(abs((vals[1]-vals[0])/(2*h)-s))
         # Central differences have O(h**2) truncation error; test its rate
@@ -73,7 +88,7 @@ class TheoryTests(unittest.TestCase):
         tid = np.repeat(np.arange(6),2)
         b, tau = np.zeros(12), np.ones(12)
         r, _, ok = th.settle(W,np.ones(12)*.5,b,tau,"A",10.,dict(forward_evals=0))
-        self.assertTrue(ok)
+        self.assertNotEqual(ok, "failed")
         rows, distortion, cost = th.analyze_state(W,r,b,tau,tid,np.ones(12),"A",20,0)
         self.assertEqual(len(rows),18)
         self.assertEqual(cost["backward_evals"],0)
@@ -119,7 +134,7 @@ class TheoryTests(unittest.TestCase):
             self.assertEqual(launch.call_args.args[3], 19500)
             self.assertIn("search_confirm", launch.call_args.args[-1][-1])
             with self.assertRaises(ValueError):
-                kaggle_grids.launch_post_confirmation("CAND_A",Path("code"),Path("out"))
+                kaggle_grids.launch_post_confirmation("unknown",Path("code"),Path("out"))
 
 
 if __name__ == "__main__":

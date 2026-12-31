@@ -20,6 +20,7 @@ EPS = (.01, .05)
 DT = .1
 ROOT_TOL = 1e-10
 MAX_STEPS = 5000
+NEWTON_STEPS = 50
 SINGULAR_TOL = 1e-8
 BOUNDARY_TOL = 1e-7
 MODE_TOL = 1e-7
@@ -86,7 +87,7 @@ def sensitivity(J, D, dd, M, r, tau, H, u, v, tangent, db=0.):
     return np.vdot(u, dJ @ v)/uv, np.vdot(u, dJ0 @ v)/uv, bordered, residual
 
 
-def settle(M, r, b, tau, model, cap, cost):
+def euler_settle(M, r, b, tau, model, cap, cost):
     r = r.copy()
     for step in range(MAX_STEPS+1):
         next_r = activation(M @ r+b, model, cap)[0]
@@ -99,6 +100,50 @@ def settle(M, r, b, tau, model, cap, cost):
         if step < MAX_STEPS:
             r += DT/tau*(next_r-r)
     return r, residual, False
+
+
+def newton(M, initial, b, model, cap, tangent, cost):
+    """Solve F(r)=0 at fixed heading phase when a tangent is available."""
+    r = initial.copy()
+    norm = np.linalg.norm(tangent)
+    t = tangent/norm if norm else None
+    for step in range(NEWTON_STEPS+1):
+        next_r, D, _ = activation(M @ r+b, model, cap)
+        cost["forward_evals"] += 1
+        F = next_r-r
+        residual = np.max(abs(F))
+        if not np.isfinite(residual):
+            break
+        if residual <= ROOT_TOL:
+            return r, residual, step, True
+        if step == NEWTON_STEPS:
+            break
+        J = -np.eye(len(r)) + D[:, None]*M
+        try:
+            if t is None:
+                dr = np.linalg.solve(J, -F)
+            else:
+                system = np.block([[J, t[:, None]], [t[None, :], np.zeros((1, 1))]])
+                rhs = np.r_[-F, -t @ (r-initial)]
+                dr = np.linalg.lstsq(system, rhs, rcond=SINGULAR_TOL)[0][:-1]
+        except np.linalg.LinAlgError:
+            break
+        if not np.isfinite(dr).all() or np.max(abs(dr)) <= np.finfo(float).eps:
+            break
+        r += dr
+    return r, residual, step, False
+
+
+def settle(M, r, b, tau, model, cap, cost, tangent=None):
+    if tangent is None:
+        tangent = np.zeros_like(r)
+    root, residual, steps, ok = newton(M, r, b, model, cap, tangent, cost)
+    cost["newton_iterations"] = cost.get("newton_iterations", 0)+steps
+    if ok:
+        return root, residual, "Newton"
+    # Start fallback from the original state, not a possibly divergent Newton iterate.
+    root, residual, ok = euler_settle(M, r, b, tau, model, cap, cost)
+    return root, residual, "Euler" if ok else "failed"
 
 
 def boundary(z, model, cap):
@@ -121,7 +166,8 @@ def analyze_state(W, r_saved, b, tau, tid, tangent, model, seed, state, cap=10.)
     cost["eig_evals"] += 1
     saved_residual = np.max(abs(activation(saved_z, model, cap)[0]-r_saved))
     cost["forward_evals"] += 1
-    r, root_residual, converged = settle(W, r_saved, b, tau, model, cap, cost)
+    r, root_residual, solver = settle(W, r_saved, b, tau, model, cap, cost, tangent)
+    converged = solver != "failed"
     # The moving-point derivative applies to equilibria, not arbitrary 50-step states.
     if not converged:
         r = r_saved
@@ -134,7 +180,7 @@ def analyze_state(W, r_saved, b, tau, tid, tangent, model, seed, state, cap=10.)
                   lambda_real=value.real, lambda_imag=value.imag,
                   heading_overlap=heading_overlap(v, tangent), baseline_mode_overlap=match,
                   eigen_gap=gap, saved_residual=saved_residual, root_residual=root_residual,
-                  settled_shift=np.linalg.norm(r-r_saved), converged=converged,
+                  settled_shift=np.linalg.norm(r-r_saved), converged=converged, solver=solver,
                   boundary_flag=at_boundary)
     sens = []
     for k in range(6):
@@ -150,6 +196,7 @@ def analyze_state(W, r_saved, b, tau, tid, tangent, model, seed, state, cap=10.)
         for h in HS:
             fd = complex(np.nan, np.nan)
             matches = [np.nan, np.nan]
+            solvers = ["not_attempted", "not_attempted"]
             flag = reason
             if at_boundary:
                 flag = "activation_boundary"
@@ -163,8 +210,8 @@ def analyze_state(W, r_saved, b, tau, tid, tangent, model, seed, state, cap=10.)
                 vals = []
                 for i, sign in enumerate((-1, 1)):
                     M = W*np.exp(sign*h*(tid == k))[:, None]
-                    rp, _, ok = settle(M, r, b, tau, model, cap, cost)
-                    if not ok:
+                    rp, _, solvers[i] = settle(M, r, b, tau, model, cap, cost, tangent)
+                    if solvers[i] == "failed":
                         flag = "perturbed_not_equilibrium"
                         break
                     Jp, Dp, _, zp = linearize(M, rp, b, tau, model, cap)
@@ -186,6 +233,7 @@ def analyze_state(W, r_saved, b, tau, tid, tangent, model, seed, state, cap=10.)
                              rel_err_noD=abs(fd-noD)/max(abs(noD), 1e-12),
                              bordered=bordered, derivative_residual=residual,
                              overlap_minus=matches[0], overlap_plus=matches[1],
+                             solver_minus=solvers[0], solver_plus=solvers[1],
                              status=flag or "ok"))
     n = row_distortion(seed, model)
     for eps in EPS:
@@ -251,7 +299,7 @@ def freeze(out, part, confirmation):
     out.mkdir(parents=True, exist_ok=True)
     spec = dict(label=LABEL, part=part, confirmation=str(confirmation.resolve()), seeds=c.SEEDS,
                 setting=asdict(d.setting(PARTS[part])), cues=fit.CUES.tolist(), dt=DT, hs=HS,
-                eps=EPS, root_tol=ROOT_TOL, max_steps=MAX_STEPS, singular_tol=SINGULAR_TOL,
+                eps=EPS, root_tol=ROOT_TOL, max_steps=MAX_STEPS, newton_steps=NEWTON_STEPS, singular_tol=SINGULAR_TOL,
                 boundary_tol=BOUNDARY_TOL, mode_tol=MODE_TOL, random_state=RANDOM_STATE,
                 code_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 confirmation_marker=(confirmation/"amendment.json").read_text())
@@ -341,6 +389,25 @@ def collect(out):
         f"Max exact compensation eigenvalue error: {dist.exact_eig_error.max() if len(dist) else np.nan}; failures: {int((~dist.exact_ok).sum()) if len(dist) else 0}",
         f"Known forward evaluations: {cost.forward_evals.sum() if len(cost) else 0}; backward: 0; seconds: {cost.seconds.sum() if len(cost) else 0}",
     ]
+    for model in "AC":
+        subset = states[states.model == model] if len(states) else states
+        attempted = len(subset)
+        # State-level exceptions also count as failed equilibrium checks, not pending.
+        failures = int(((cost.model == model) & (cost.status != "ok")).sum()) if len(cost) else 0
+        total = attempted+failures
+        counts = {method: int((subset.solver == method).sum()) if attempted else 0
+                  for method in ("Newton", "Euler", "failed")}
+        counts["failed"] += failures
+        valid = int((good.model == model).sum()) if len(good) else 0
+        fractions = ", ".join(f"{key}={value}/{total} ({value/total:.1%})" if total
+                              else f"{key}=0/0 (undefined)" for key, value in counts.items())
+        summary.append(f"{model} baseline equilibrium: {fractions}; valid FD comparisons: {valid}")
+        perturbations = rows.loc[rows.model == model, ["solver_minus","solver_plus"]].to_numpy().ravel() if len(rows) else []
+        counts = {method: int(np.sum(np.asarray(perturbations) == method)) for method in ("Newton","Euler","failed")}
+        total = sum(counts.values())
+        fractions = ", ".join(f"{key}={value}/{total} ({value/total:.1%})" if total
+                              else f"{key}=0/0 (undefined)" for key,value in counts.items())
+        summary.append(f"{model} attempted perturbed equilibria: {fractions}")
     (out/"summary.txt").write_text("\n".join(summary)+"\n")
 
 
