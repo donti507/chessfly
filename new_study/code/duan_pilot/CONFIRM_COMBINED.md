@@ -75,3 +75,12 @@ Collect per_seed, candidate tables, cost, failures, pending, stats and
 optional gap-closed reports. No Kaggle launch before review.
 AI provenance: ChatGPT authored this design and implementation under
 MD Ali Ashraf Yad's instructions; no changes to references/ or prereg/.
+
+## Results (seeds 30–39, as preregistered)
+
+- H4: +1.5 [−5.1, 7.8]. **Failed.**
+- H5: +1.9 [−2.1, 5.8]. **Failed.**
+- HTTA − none: +13.1 [10.1, 16.0] (third replication).
+- HTTA − Duan: −0.4.
+- Secondary, not preregistered as primary: HTTA-top10-Duan +4.1 [0.0, 8.2].
+- Model C seed 32 missing.
