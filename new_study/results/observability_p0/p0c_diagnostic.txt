@@ -1,0 +1,45 @@
+EXPLORATORY — P0c finite-difference step diagnostic (not a change to P0)
+Model A, cached development seed 0; CPU only; 10 original draws, PCG64(40000 + draw), uniform [-0.3, 0.3]^6.
+Source snapshot SHA-256: 43a78217f5e00372834cdd3b971d699cc50b9f9d852db9635f92b8de296233ff
+P0 summary SHA-256 (unchanged): 0a9b9385e1129648f6a14a388b52c614e62fc714a7bccdc2e5c871dec98b86ef
+JAX 0.12.2; [CpuDevice(id=0)]; x64 diagnostic context; unchanged pre-context source weights and headings.
+Relative error = ||J_FD - J_AD||_F / ||J_AD||_F; same activity_vector and stats_jacobian used in P0.
+min_type_std = minimum of the six std moments; settle_residual = max over all 16 cues and all neurons of |x_T - x_{T-1}| at the final hold step.
+
+draw       h=1e-2       h=1e-3       h=1e-4       h=1e-5       h=1e-6       h=1e-7      min_std    settle_residual
+   0  5.82406e-02  3.36760e-04  3.35517e-06  3.35555e-08  2.08620e-09  2.30850e-08  2.01808e-01  4.13106e-02
+   1  4.88654e-02  3.92615e-04  3.91570e-06  3.91507e-08  1.72057e-09  1.38075e-08  2.14477e-01  3.72190e-02
+   2  1.38149e+00  1.61187e-02  1.55976e-04  1.55927e-06  1.55924e-08  1.21270e-08  2.16689e-01  1.05148e-02
+   3  4.97178e-02  4.24287e-04  4.23653e-06  4.23337e-08  1.47419e-09  1.50895e-08  1.95476e-01  2.11468e-02
+   4  1.90801e-02  1.89706e-04  1.89679e-06  1.89555e-08  1.20728e-09  1.28414e-08  1.97734e-01  1.81823e-02
+   5  1.27818e-02  1.17801e-04  1.17708e-06  1.17802e-08  1.71292e-09  1.98341e-08  2.07632e-01  2.39520e-02
+   6  3.11649e-01  2.24199e-02  2.11843e-04  2.11710e-06  2.12837e-08  1.16314e-08  2.14680e-01  7.69897e-03
+   7  7.17165e-03  6.48980e-05  6.48413e-07  6.44394e-09  1.89441e-09  1.77036e-08  2.06343e-01  1.00852e-02
+   8  1.32573e-01  6.57669e-04  6.54358e-06  6.54302e-08  1.11727e-09  9.48982e-09  1.87686e-01  3.96090e-02
+   9  1.72969e-02  1.44326e-04  1.44106e-06  1.44033e-08  1.25523e-09  1.34725e-08  1.94783e-01  1.38673e-02
+
+Dtypes (identical for all 60 rows):
+J_fd_dtype: float64
+params_Z_dtype: float32
+params_b_dtype: float32
+params_ltau_dtype: float32
+params_lw0_dtype: float32
+arrays_ang_dtype: float32
+arrays_epg_dtype: int32
+arrays_fixed_W_dtype: float64
+arrays_tid_dtype: int32
+log_gain_ad_dtype: float64
+log_gain_fd_dtype: float64
+headings_dtype: float32
+applied_W_dtype: float64
+moments_dtype: float64
+states_dtype: float64
+J_ad_dtype: float64
+
+User-fixed decision rule (reported only; not applied):
+error falls ~h^2 for draws 2 and 6 -> finite-difference truncation
+error rises as h falls -> precision bug
+error flat across h -> real non-smoothness
+The original P0c failure and thresholds are unchanged. No P0a/P0b or further source training performed.
+CPU wall runtime: 69.956 s
+AI-use disclosure: ChatGPT executed this exploratory diagnostic as specified by MD Ali Ashraf Yad.

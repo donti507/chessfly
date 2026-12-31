@@ -1,0 +1,18 @@
+Unit tests python: exit 0, 9.697 s
+Unit tests python -O: exit 0, 15.673 s
+Stopped: RuntimeError: P0c failed or not evaluable for A; stopping
+P0a: FAIL — 0/120 cases; max R_struct=nan; not fully evaluated
+P0b: FAIL — 0/0 identifiable recovered; 0 identifiability limits; 0 undefined condition; not fully evaluated
+P0c: FAIL — 10/20 source Jacobians; 10 eligible
+P0d: PASS — both interpreter modes
+Jacobian model=A draw=0 error=3.35517476e-06 near_switch=0 eligible=True
+Jacobian model=A draw=1 error=3.91570124e-06 near_switch=0 eligible=True
+Jacobian model=A draw=2 error=0.000155975758 near_switch=0 eligible=True
+Jacobian model=A draw=3 error=4.23652651e-06 near_switch=0 eligible=True
+Jacobian model=A draw=4 error=1.89679254e-06 near_switch=0 eligible=True
+Jacobian model=A draw=5 error=1.17707731e-06 near_switch=0 eligible=True
+Jacobian model=A draw=6 error=0.000211842795 near_switch=0 eligible=True
+Jacobian model=A draw=7 error=6.48412963e-07 near_switch=0 eligible=True
+Jacobian model=A draw=8 error=6.54358409e-06 near_switch=0 eligible=True
+Jacobian model=A draw=9 error=1.44106203e-06 near_switch=0 eligible=True
+Total CPU wall runtime: 43.960 s
