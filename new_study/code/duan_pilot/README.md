@@ -1,8 +1,6 @@
 # Duan-style compass pilot
 
-[HTTA v1, settings fixed before results](HTTA.md) · [H1 and H2 Kaggle cells](htta.ipynb)
-
-[Exploratory fixed grids and selection rules](EXPLORATORY.md) · [Three Kaggle cells](exploratory.ipynb)
+See [exploratory wiring baselines](BASELINES.md) for CPU analysis of saved results without training or simulation.
 
 This is a rebuilt hold model. The uploaded scripts in `original/` and
 historical `PILOT_NOTES.md` document the old pilot only.

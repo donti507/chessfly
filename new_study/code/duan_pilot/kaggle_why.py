@@ -11,7 +11,7 @@ root = Path(tempfile.mkdtemp(prefix="duan_why_", dir="/kaggle/working"))
 print("Output directory", root, flush=True)
 errors = []
 for analysis, timing, filename in [
-    ("main", ["--settle", "50"], "comparison.csv"),
+    ("main", ["--settle", "50", "--save-baselines"], "comparison.csv"),
     ("exploratory", ["--settle-scan"], "settle_scan.csv"),
 ]:
     reports = []
