@@ -99,6 +99,8 @@ def _launch(part, code, output, budget, module, phases, extra=()):
             label = "HTTA-search confirmation, design fixed before results"
         if part in ("TH_A", "TH_C", "CAND_A", "CAND_C", "XS_A", "XS_C"):
             label = "exploratory, post-confirmation"
+        if part in ("CB_A", "CB_C", "ORC_A", "ORC_C"):
+            label = "Combined-objective confirmation, design fixed before results"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
@@ -147,3 +149,11 @@ def launch_duan_baseline(part, code, base, confirmation=None):
     _launch(part, code, Path(base)/"duan_baseline", 5*3600+25*60,
             "duan_pilot.duan_baseline_runner", ("freeze", "run", "collect"),
             ("--confirmation", str(confirmation.resolve())))
+
+
+def launch_combined_confirm(part, code, base):
+    """Fresh-seed combined grid or optional saved-source oracle."""
+    if part not in ("CB_A", "CB_C", "ORC_A", "ORC_C"):
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"combined_confirm", 5*3600+25*60,
+            "duan_pilot.combined_confirm_runner", ("freeze", "run", "collect"))
