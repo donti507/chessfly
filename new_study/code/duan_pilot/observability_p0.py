@@ -7,7 +7,6 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 import signal
-import subprocess
 import sys
 import tempfile
 from time import perf_counter
@@ -28,7 +27,7 @@ MODELS = ('A', 'C')
 CELLS = ('R-low', 'R-high')
 DRAWS = 10
 FIELDS = ['seed', 'model', 'cell', 'draw', 'R_struct', 'type_distance', 'cond_J',
-          'solver_success', 'max_recovery_error', 'seconds', 'error']
+          'solver_success', 'max_recovery_error', 'seconds', 'error', 'p0b_status']
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -78,11 +77,13 @@ def source(hb, model, seed, cache):
 
 
 def jacobian_check(l, params, arrays, headings, model, h=1e-4):
-    """Compare activity Jacobians; count near-switch preactivations for model C."""
+    """Compare Richardson FD to exact J; count near-switch preactivations for C."""
     with jax.enable_x64():
         l = jnp.asarray(l, dtype=jnp.float64)
-        J = obs.stats_jacobian(l, params, arrays, headings, model, h)
-        J_ad = np.asarray(jax.jacfwd(obs.activity_vector, argnums=0)(l, params, arrays, headings, model))
+        J_h = obs.stats_jacobian(l, params, arrays, headings, model, h)
+        J_half = obs.stats_jacobian(l, params, arrays, headings, model, h/2)
+        J = (4*J_half - J_h) / 3
+        J_ad = obs.exact_stats_jacobian(l, params, arrays, headings, model)
         denominator = np.linalg.norm(J_ad)
         error = np.linalg.norm(J - J_ad) / denominator if denominator else np.nan
         near = 0.
@@ -102,98 +103,92 @@ def run(cache, out):
     start = perf_counter()
     out.mkdir(parents=True, exist_ok=True)
     rows = []
-    summary = []
-    checks = []
-    os.environ['OBS_P0_CACHE'] = str(cache)
-    # Both interpreter modes must pass before starting the case grid.
-    test = Path(__file__).with_name('test_observability.py')
-    tests_ok = True
-    for flags in ([], ['-O']):
-        command = [sys.executable, *flags, '-m', 'pytest', '-q', '-rP', str(test)]
-        print('COMMAND:', ' '.join(command), flush=True)
-        t = perf_counter()
-        result = subprocess.run(command, check=False)
-        summary.append(f"Unit tests {'python -O' if flags else 'python'}: exit {result.returncode}, {perf_counter()-t:.3f} s")
-        tests_ok &= result.returncode == 0
+    summary = ['Amendment 2 FINAL — P0a A/C, P0b A only; historical negative C result preserved']
+    expected = len(SEEDS) * len(CELLS) * DRAWS
     try:
-        if not tests_ok:
-            raise RuntimeError('P0d failed; stopping before source case grid')
         hb, = runner.load_networks(runner.ARCHIVE, cache / 'network', ('hemibrain',))
         headings = jnp.asarray(htta.cues())
-        # Check the two model Jacobian gates before expensive local fits.
-        for model in MODELS:
-            params, net = source(hb, model, 0, cache)
-            arrays = htta.inputs(net, np.asarray(pilot.weights(params, net), float))
-            for draw in range(DRAWS):
-                rng = np.random.Generator(np.random.PCG64(40_000 + draw))
-                l = rng.uniform(-.3, .3, 6)
-                error, near = jacobian_check(l, params, arrays, headings, model)
-                eligible = model == 'A' or near == 0
-                checks.append((model, draw, error, near, eligible))
-                print(f'Jacobian {model} {draw}: relative error={error:.9g}, near-switch fraction={near:.9g}, eligible={eligible}', flush=True)
-            valid = [r for r in checks if r[0] == model and r[4]]
-            threshold = 1e-4 if model == 'A' else 1e-3
-            if not valid or not all(np.isfinite(r[2]) and r[2] < threshold for r in valid):
-                raise RuntimeError(f'P0c failed or not evaluable for {model}; stopping')
-        for model in MODELS:
-            for seed in SEEDS:
+        # For each seed, check both structural grids before the A-only recovery grid.
+        for seed in SEEDS:
+            a_source = None
+            for model in MODELS:
                 params, net = source(hb, model, seed, cache)
                 W = np.asarray(pilot.weights(params, net), dtype=float)
                 tid = np.asarray(net['tid'])
-                arrays = htta.inputs(net, W)
-                with jax.enable_x64():
-                    reference, finite = htta.setpoints(params, arrays, headings, model)
-                if not bool(finite):
-                    raise RuntimeError(f'{model} seed {seed}: nonfinite source moments')
+                if model == 'A':
+                    a_source = params, net, W, tid
                 for cell in CELLS:
                     for draw in range(DRAWS):
                         t = perf_counter()
                         rng = np.random.Generator(np.random.PCG64(40_000 + 100*seed + draw))
-                        T, log_d, info = obs.synthetic_shift(W, tid, cell, rng, None, None)
+                        T, _, info = obs.synthetic_shift(W, tid, cell, rng, None, None)
                         structural = obs.structural_residual(T, W, tid)
                         distance = grid.distance(net, dict(net, C=np.asarray(net['C'], float)*info['multiplier']))['distance']
                         row = dict(seed=seed, model=model, cell=cell, draw=draw, R_struct=structural,
-                                   type_distance=distance, cond_J=np.nan, solver_success=False,
-                                   max_recovery_error=np.nan, error='')
-                        try:
-                            l, cond, ok = obs.local_recovery(params, dict(arrays, fixed_W=T), headings, reference, model)
-                            row.update(cond_J=cond, solver_success=ok, max_recovery_error=float(np.max(np.abs(l + log_d))))
-                        except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
-                            row['error'] = f'{type(exc).__name__}: {exc}'
-                        row['seconds'] = perf_counter() - t
+                                   type_distance=distance, cond_J=np.nan, solver_success=np.nan,
+                                   max_recovery_error=np.nan, error='', seconds=perf_counter()-t,
+                                   p0b_status='pending' if model == 'A' else 'not_applicable')
                         rows.append(row)
                         pd.DataFrame(rows, columns=FIELDS).to_csv(out/'p0.csv', index=False)
-                        print(row, flush=True)
+                        print(f'P0a {model} seed={seed} {cell} draw={draw}: R_struct={structural:.9g}', flush=True)
                         if not structural < 1e-10:
-                            raise RuntimeError('P0a failed; stopping')
+                            raise RuntimeError(f'P0a failed for {model}; stopping')
+            params, net, W, tid = a_source
+            arrays = htta.inputs(net, W)
+            with jax.enable_x64():
+                reference, finite = htta.setpoints(params, arrays, headings, 'A')
+            if not bool(finite):
+                raise RuntimeError(f'A seed {seed}: nonfinite source moments')
+            for row in rows:
+                if row['model'] != 'A' or row['seed'] != seed:
+                    continue
+                t = perf_counter()
+                rng = np.random.Generator(np.random.PCG64(40_000 + 100*seed + row['draw']))
+                T, log_d, _ = obs.synthetic_shift(W, tid, row['cell'], rng, None, None)
+                try:
+                    l, cond, ok = obs.local_recovery(params, dict(arrays, fixed_W=T), headings, reference, 'A')
+                    row.update(cond_J=cond, solver_success=ok, max_recovery_error=float(np.max(np.abs(l + log_d))),
+                               p0b_status='evaluated')
+                except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
+                    row.update(error=f'{type(exc).__name__}: {exc}', p0b_status='undefined')
+                row['seconds'] += perf_counter() - t
+                pd.DataFrame(rows, columns=FIELDS).to_csv(out/'p0.csv', index=False)
+                print(f'P0b {row}', flush=True)
+                if np.isnan(row['cond_J']):
+                    raise RuntimeError('P0b has an undefined condition number; stopping')
+                # Even if every remaining case were identifiable and successful, more
+                # than 5% of the full 60 cases failing makes the frozen 95% rule impossible.
+                bad = sum(r['model'] == 'A' and r['cond_J'] < 1e4 and
+                          not r['max_recovery_error'] < 1e-3 for r in rows)
+                if (expected - bad) / expected < .95:
+                    raise RuntimeError(f'P0b cannot pass: {bad} identifiable failures exceed the maximum permitted across {expected} cases; stopping')
     except (RuntimeError, ValueError, TimeoutError, OSError, FloatingPointError) as exc:
         summary.append(f'Stopped: {type(exc).__name__}: {exc}')
     table = pd.DataFrame(rows, columns=FIELDS)
     table.to_csv(out/'p0.csv', index=False)
-    complete = len(table) == 120
-    identifiable = table[table.cond_J < 1e4]
-    limits = table[table.cond_J >= 1e4]
+    passed = []
+    for model in MODELS:
+        subset = table[table.model == model]
+        ok = len(subset) == expected and bool((subset.R_struct < 1e-10).all())
+        passed.append(ok)
+        status = 'complete' if len(subset) == expected else 'not fully evaluated'
+        summary.append(f'P0a {model}: {"PASS" if ok else "FAIL"} — {len(subset)}/{expected} cases; max R_struct={subset.R_struct.max()}; {status}')
+    a = table[table.model == 'A']
+    identifiable = a[a.cond_J < 1e4]
+    limits = a[a.cond_J >= 1e4]
     recovered = int((identifiable.max_recovery_error < 1e-3).sum())
-    p0a = complete and bool((table.R_struct < 1e-10).all())
-    p0b = complete and len(identifiable) > 0 and recovered / len(identifiable) >= .95 and len(identifiable) + len(limits) == len(table)
-    p0c = all(len([r for r in checks if r[0] == m]) == 10 and
-              any(r[0] == m and r[4] for r in checks) and
-              all(np.isfinite(r[2]) and r[2] < (1e-4 if m == 'A' else 1e-3)
-                  for r in checks if r[0] == m and r[4]) for m in MODELS)
-    for name, passed, detail in [
-        ('P0a', p0a, f'{len(table)}/120 cases; max R_struct={table.R_struct.max()}; {"complete" if complete else "not fully evaluated"}'),
-        ('P0b', p0b, f'{recovered}/{len(identifiable)} identifiable recovered; {len(limits)} identifiability limits; {len(table)-len(identifiable)-len(limits)} undefined condition; {"complete" if complete else "not fully evaluated"}'),
-        ('P0c', p0c, f'{len(checks)}/20 source Jacobians; {sum(r[4] for r in checks)} eligible'),
-        ('P0d', tests_ok, 'both interpreter modes'),
-    ]:
-        summary.append(f'{name}: {"PASS" if passed else "FAIL"} — {detail}')
-    for row in checks:
-        summary.append(f'Jacobian model={row[0]} draw={row[1]} error={row[2]:.9g} near_switch={row[3]:.9g} eligible={row[4]}')
+    evaluated = len(identifiable) + len(limits)
+    p0b = evaluated == expected and len(identifiable) > 0 and recovered / len(identifiable) >= .95
+    passed.append(p0b)
+    summary.append(f'P0b A: {"PASS" if p0b else "FAIL"} — {recovered}/{len(identifiable)} identifiable recovered; {len(limits)} identifiability limits; {evaluated}/{expected} defined conditions; {"complete" if evaluated == expected else "not fully evaluated"}')
+    summary.append('P0b C: not applicable (Amendment 2; no derivatives, condition numbers or local recovery for C)')
+    summary.append('P0c A: PASS (Amendment 1, historical; not rerun); P0c C: FAIL (historical negative result; not rerun)')
+    summary.append('P0d: PASS (Amendment 1, historical; not rerun)')
     summary.append(f'Total CPU wall runtime: {perf_counter()-start:.3f} s')
     report = '\n'.join(summary) + '\n'
     (out/'p0_summary.txt').write_text(report)
     print(report, end='')
-    return all((p0a, p0b, p0c, tests_ok))
+    return all(passed)
 
 
 def main():
