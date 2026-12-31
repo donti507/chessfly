@@ -137,3 +137,13 @@ def launch_post_confirmation(part, code, base, confirmation=None):
     _launch(part, code, Path(base)/"post_confirmation", 5*3600+25*60,
             module, ("freeze", "run", "collect"),
             ("--confirmation", str(confirmation.resolve())))
+
+
+def launch_duan_baseline(part, code, base, confirmation=None):
+    """Run one exploratory Duan HOLD part on the read-only saved source root."""
+    if part not in ("DUAN_A", "DUAN_C"):
+        raise ValueError(part)
+    confirmation = Path(base)/"search_confirm" if confirmation is None else Path(confirmation)
+    _launch(part, code, Path(base)/"duan_baseline", 5*3600+25*60,
+            "duan_pilot.duan_baseline_runner", ("freeze", "run", "collect"),
+            ("--confirmation", str(confirmation.resolve())))
