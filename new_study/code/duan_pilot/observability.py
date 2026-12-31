@@ -122,7 +122,9 @@ def activity_residual(log_gain, params, arrays, headings, reference, model):
 
 
 def local_recovery(params, arrays, headings, reference, model):
-    """Fit the HTTA residual from zero; return log-gains, cond(J), success."""
+    """Fit the HTTA residual from zero; return log-gains, cond(J), success (A only)."""
+    if model != "A":
+        raise ValueError("Amendment 2 restricts local recovery to model A")
     with jax.enable_x64():
         def residual(l):
             return np.asarray(activity_residual(l, params, arrays, headings, reference, model))
@@ -136,7 +138,9 @@ def local_recovery(params, arrays, headings, reference, model):
 
 
 def observability_index(log_gain, params, arrays, headings, model, grad_F, rtol=1e-3):
-    """Fraction of the functional gradient in weakly observed directions of exact J."""
+    """Fraction of the functional gradient in weakly observed directions of exact J (A only)."""
+    if model != "A":
+        raise ValueError("Amendment 2 restricts the observability index to model A")
     J = exact_stats_jacobian(log_gain, params, arrays, headings, model)
     _, s, Vh = np.linalg.svd(J, full_matrices=True)
     norm = np.linalg.norm(grad_F)

@@ -1,29 +1,12 @@
-Amendment 1 — Richardson P0c, exact JAX Jacobians; original failure preserved
-Unit tests python: exit 0, 14.210 s
-Unit tests python -O: exit 0, 15.859 s
-Stopped: RuntimeError: P0c failed or not evaluable for C; stopping
-P0a: FAIL — 0/120 cases; max R_struct=nan; not fully evaluated
-P0b: FAIL — 0/0 identifiable recovered; 0 identifiability limits; 0 undefined condition; not fully evaluated
-P0c: FAIL — 20/20 source Jacobians; 10 eligible
-P0d: PASS — both interpreter modes
-Jacobian model=A draw=0 error=5.78317342e-11 near_switch=0 eligible=True
-Jacobian model=A draw=1 error=5.65687775e-11 near_switch=0 eligible=True
-Jacobian model=A draw=2 error=1.32242909e-08 near_switch=0 eligible=True
-Jacobian model=A draw=3 error=5.17396984e-11 near_switch=0 eligible=True
-Jacobian model=A draw=4 error=3.49810014e-11 near_switch=0 eligible=True
-Jacobian model=A draw=5 error=4.49095953e-11 near_switch=0 eligible=True
-Jacobian model=A draw=6 error=4.22409829e-08 near_switch=0 eligible=True
-Jacobian model=A draw=7 error=4.32157728e-11 near_switch=0 eligible=True
-Jacobian model=A draw=8 error=1.37551278e-10 near_switch=0 eligible=True
-Jacobian model=A draw=9 error=3.63762068e-11 near_switch=0 eligible=True
-Jacobian model=C draw=0 error=0.00267070344 near_switch=2.54686227e-05 eligible=False
-Jacobian model=C draw=1 error=0.00300533392 near_switch=2.94304084e-05 eligible=False
-Jacobian model=C draw=2 error=0.000253115201 near_switch=1.98089287e-05 eligible=False
-Jacobian model=C draw=3 error=0.00120367882 near_switch=2.6034592e-05 eligible=False
-Jacobian model=C draw=4 error=0.00167383546 near_switch=2.37707145e-05 eligible=False
-Jacobian model=C draw=5 error=0.00142397852 near_switch=1.92429593e-05 eligible=False
-Jacobian model=C draw=6 error=0.0109717269 near_switch=2.71665308e-05 eligible=False
-Jacobian model=C draw=7 error=0.00255449275 near_switch=3.45241329e-05 eligible=False
-Jacobian model=C draw=8 error=0.00551521016 near_switch=2.71665308e-05 eligible=False
-Jacobian model=C draw=9 error=0.00284336201 near_switch=2.20728063e-05 eligible=False
-Total CPU wall runtime: 299.238 s
+Amendment 2 FINAL — P0a A/C, P0b A only; historical negative C result preserved
+P0a A: FAIL (incomplete, not a numerical failure) — 20/60 cases evaluated, all 20 below 1e-10; max R_struct=1.8947505896110204e-16; seeds 1 and 2 not run due to P0b stop.
+P0a C: FAIL (incomplete, not a numerical failure) — 20/60 cases evaluated, all 20 below 1e-10; max R_struct=2.2068381691713232e-16; seeds 1 and 2 not run due to P0b stop.
+P0b A: FAIL — 1/4 identifiable recovered at max error <1e-3; 3 failed (seed 0, R-low draws 0, 2, 5); 2 identifiability limits (draws 1, 3); 6/60 cases evaluated.
+P0b C: NOT APPLICABLE — Amendment 2 excludes derivatives, condition numbers and local recovery for C.
+P0c A: PASS (Amendment 1, historical; not rerun).
+P0c C: FAIL (Amendment 1, historical negative result; not rerun).
+P0d: PASS (Amendment 1, historical; not rerun).
+PILOT: FAIL — frozen 95% P0b gate mathematically impossible: at most 58 identifiable cases after 2 exclusions, of which at least 3 fail; even perfect remaining recoveries give at most 55/58 = 94.827586%. No further amendments or pilot stages.
+Stopped manually after observing the decisive failure (SIGINT, exit 130); draw 6 was in progress and has no recovery result. The script's conservative early stop bounds failures against all 60 cases, whereas the frozen criterion excludes the two ill-conditioned cases. No implementation or threshold changes were made after observing the results.
+CPU wall runtime: approximately 25 min 30 s (19:58:09–20:23:39 CET, 2026-12-31); completed last recovery result saved at 20:23:21. Per-case times in p0.csv.
+Only cached model A/C seed-0 sources used. No seeds 40–49, GPU or Kaggle. No tests rerun (Amendment 2 explicitly requested P0a/P0b only); syntax compilation passed before execution.
