@@ -97,6 +97,8 @@ def _launch(part, code, output, budget, module, phases, extra=()):
             label = "TTA baselines v1 review, exploratory"
         if part in ("CF_A", "CF_C", "CF_A_extra", "CF_C_extra"):
             label = "HTTA-search confirmation, design fixed before results"
+        if part in ("TH_A", "TH_C", "CAND_A", "CAND_C", "XS_A", "XS_C"):
+            label = "exploratory, post-confirmation"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
@@ -124,3 +126,14 @@ def launch_search_confirm(part, code, base):
         raise ValueError(part)
     _launch(part, code, Path(base)/"search_confirm", 5*3600+25*60,
             "duan_pilot.search_confirm_runner", ("freeze", "run", "collect"))
+
+
+def launch_post_confirmation(part, code, base, confirmation=None):
+    """Read saved CF sources; resume B5 states, B4 candidates or X6 cases."""
+    if part not in ("TH_A", "TH_C", "CAND_A", "CAND_C", "XS_A", "XS_C"):
+        raise ValueError(part)
+    confirmation = Path(base)/"search_confirm" if confirmation is None else Path(confirmation)
+    module = "duan_pilot.theory_check" if part.startswith("TH_") else "duan_pilot.post_confirmation"
+    _launch(part, code, Path(base)/"post_confirmation", 5*3600+25*60,
+            module, ("freeze", "run", "collect"),
+            ("--confirmation", str(confirmation.resolve())))
