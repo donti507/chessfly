@@ -6,6 +6,7 @@ import sys
 import time
 
 
+BASELINE_PARTS = ("BL1", "BL2", "BL_A", "BL_B", "BL_C", "BL_Ceq")
 BUDGETS = {"A": 8*3600 + 45*60, "B1": 6*3600 + 45*60, "B2": 6*3600 + 45*60}
 
 
@@ -61,6 +62,23 @@ def launch_principle(part, code, base, confirmation=None):
             "duan_pilot.principle_runner", ("freeze", "run", "collect"), extra)
 
 
+def launch_baselines(part, code, base, confirmation=None):
+    """Run one exploratory part using read-only PR #13 confirmation outputs."""
+    if part not in BASELINE_PARTS:
+        raise ValueError(part)
+    if confirmation is None:
+        confirmation = confirmation_roots(base, Path("/kaggle/input"))
+    elif isinstance(confirmation, (str, Path)):
+        parent = Path(confirmation)
+        confirmation = [parent/k for k in ("htta_v11_H3", "htta_v11_H4")
+                        if (parent/k).is_dir()] or [parent]
+    extra = [a for root in confirmation for a in ("--confirmation", str(Path(root).resolve()))]
+    if not extra:
+        raise FileNotFoundError("Attach PR #13 H3/H4 source files. Retraining is disabled.")
+    _launch(part, code, base/"baselines_v1", 5*3600 + 25*60, "duan_pilot.tta_runner",
+            ("freeze", "run", "collect"), extra)
+
+
 def _launch(part, code, output, budget, module, phases, extra=()):
     deadline = time.monotonic() + budget
     env = dict(os.environ, JAX_PLATFORMS="cpu", OPENBLAS_NUM_THREADS="1",
@@ -75,6 +93,14 @@ def _launch(part, code, output, budget, module, phases, extra=()):
             label = "HTTA v1.1 CONFIRMATION"
         if part in ("P1", "P2"):
             label = "PRINCIPLE v1, fixed before results"
+        if part in BASELINE_PARTS:
+            label = "TTA baselines v1 review, exploratory"
+        if part in ("CF_A", "CF_C", "CF_A_extra", "CF_C_extra"):
+            label = "HTTA-search confirmation, design fixed before results"
+        if part in ("TH_A", "TH_C", "CAND_A", "CAND_C", "XS_A", "XS_C"):
+            label = "exploratory, post-confirmation"
+        if part in ("CB_A", "CB_C", "ORC_A", "ORC_C"):
+            label = "Combined-objective confirmation, design fixed before results"
         print(label, part, phase, output, flush=True)
         try:
             for i in range(count):
@@ -94,3 +120,40 @@ def _launch(part, code, output, budget, module, phases, extra=()):
                 if job.poll() is None:
                     job.kill()
                 job.wait()
+
+
+def launch_search_confirm(part, code, base):
+    """Train and evaluate the fixed new-seed A or C grid; resume same root."""
+    if part not in ("CF_A", "CF_C", "CF_A_extra", "CF_C_extra"):
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"search_confirm", 5*3600+25*60,
+            "duan_pilot.search_confirm_runner", ("freeze", "run", "collect"))
+
+
+def launch_post_confirmation(part, code, base, confirmation=None):
+    """Read saved CF sources; resume B5 states, B4 candidates or X6 cases."""
+    if part not in ("TH_A", "TH_C", "CAND_A", "CAND_C", "XS_A", "XS_C"):
+        raise ValueError(part)
+    confirmation = Path(base)/"search_confirm" if confirmation is None else Path(confirmation)
+    module = "duan_pilot.theory_check" if part.startswith("TH_") else "duan_pilot.post_confirmation"
+    _launch(part, code, Path(base)/"post_confirmation", 5*3600+25*60,
+            module, ("freeze", "run", "collect"),
+            ("--confirmation", str(confirmation.resolve())))
+
+
+def launch_duan_baseline(part, code, base, confirmation=None):
+    """Run one exploratory Duan HOLD part on the read-only saved source root."""
+    if part not in ("DUAN_A", "DUAN_C"):
+        raise ValueError(part)
+    confirmation = Path(base)/"search_confirm" if confirmation is None else Path(confirmation)
+    _launch(part, code, Path(base)/"duan_baseline", 5*3600+25*60,
+            "duan_pilot.duan_baseline_runner", ("freeze", "run", "collect"),
+            ("--confirmation", str(confirmation.resolve())))
+
+
+def launch_combined_confirm(part, code, base):
+    """Fresh-seed combined grid or optional saved-source oracle."""
+    if part not in ("CB_A", "CB_C", "ORC_A", "ORC_C"):
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"combined_confirm", 5*3600+25*60,
+            "duan_pilot.combined_confirm_runner", ("freeze", "run", "collect"))
