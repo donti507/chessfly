@@ -43,3 +43,10 @@ Only a qualifying result may advance to the separate, reviewed confirmation in `
 Stop for design review. Stage 2 requires approval before implementation, CPU tests in Python and Python -O (including a known linear spectrum and cyclic EPG-bin rotation), CPU smoke, a runtime estimate and a Kaggle launcher written without execution. Stop again for review.
 
 Design specified by the requester and documented by OpenAI Codex.
+
+Model C seeds 0 and 2 have zero eligible cues under the existing source
+eligibility rule (as in PR #28). Source-ineligible cells are excluded
+from all comparators alike, exactly as PR #28's statistics did, and are
+reported. 'Complete grids' means no infrastructure-missing cells (crash,
+timeout, expired session, out-of-memory; rerun per the PR #28 rule).
+Source-ineligible cells do not make a grid incomplete.
