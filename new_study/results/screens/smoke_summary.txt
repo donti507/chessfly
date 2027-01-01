@@ -1,0 +1,35 @@
+EXPLORATORY — January screens CPU smoke only; not a winner decision
+PASS: model A, seed 0; 2 real targets; 5 shared candidates, 5 sparse candidates per case; 6 synthetic shifts.
+Synthetic candidates: 30; guard passing: 19; missing shifts: []
+Real method records: 16; finite intact: 16; fallbacks: 0
+Real outcomes (smoke only):
+target            method status  intact_pct
+  fafb       HTTA-search     ok   80.000000
+  fafb         Duan-HOLD     ok   80.000000
+  fafb            random     ok   80.000000
+  fafb                S2     ok   80.000000
+  fafb                S1     ok   80.000000
+  fafb                S3     ok   70.000000
+  fafb              none     ok   83.333333
+  fafb oracle-best-of-25     ok   80.000000
+  mcns       HTTA-search     ok   66.666667
+  mcns         Duan-HOLD     ok   86.666667
+  mcns            random     ok   66.666667
+  mcns                S2     ok   66.666667
+  mcns                S1     ok   76.666667
+  mcns                S3     ok   36.666667
+  mcns              none     ok   50.000000
+  mcns oracle-best-of-25     ok   86.666667
+Held-out-family within-shift Spearman (undefined values not imputed):
+family  mean_spearman  valid  undefined                   run_label                    analysis
+    F5            NaN      0          1 January exploratory screens January exploratory screens
+    F6            NaN      0          1 January exploratory screens January exploratory screens
+pooled            NaN      0          2 January exploratory screens January exploratory screens
+Calibration seconds: 5.702; source preparation seconds: 1.299; cached source: True
+Source training seconds: 179.04930672; synthetic seconds: 4.499; predictor seconds: 0.069; real seconds: 6.992
+Smoke wall seconds (this invocation, excluding prior cached source and earlier synthetic work): 14.105
+Full CPU-equivalent hours: training=0.9947183706666667, synthetic=0.156, real=0.680, total=1.8307463838083644
+Kaggle GPU-hour planning proxy at assumed 1x CPU throughput: 1.8307463838083644; NOT a GPU benchmark, actual GPU throughput unknown; existing launcher is CPU-only.
+No Kaggle/Eagle/GPU or forbidden seeds used. AI-use disclosure: ChatGPT implemented and ran this smoke.
+Run provenance: the first smoke invocation stopped before any real evaluation with KeyError: 'model' (target network setting omitted). All six completed synthetic score tables were preserved and reused after correcting the target setup. Prior synthetic seconds are the sum of the six measured per-shift runtimes (4.498949094000409 s); the reported smoke real seconds are from the successful second invocation. The oracle-best-of-25 method identifier in this smoke denotes best-of-FIVE because the smoke budget is five. The 19 eligible synthetic examples are below the default regressor's 20-sample minimum leaf size; the undefined held-out rank correlations are reported, not tuned or imputed. No winner inference from the smoke.
+After the successful smoke, bookkeeping-only changes added terminal-versus-pending grid checks, attempt timestamps and case-cost recording (no selector or scoring changes); completed records were not rerun. Final stage-2 unit tests: 10/10 under Python and 10/10 under python -O.

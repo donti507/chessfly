@@ -157,3 +157,11 @@ def launch_combined_confirm(part, code, base):
         raise ValueError(part)
     _launch(part, code, Path(base)/"combined_confirm", 5*3600+25*60,
             "duan_pilot.combined_confirm_runner", ("freeze", "run", "collect"))
+
+
+def launch_screens(part, code, base):
+    """Prepare/resume exploratory A/C screens; never change the frozen inputs."""
+    if part not in ("SC_A", "SC_C"):
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"screens_jan", 5*3600+25*60,
+            "duan_pilot.screens", ("freeze", "fit", "train", "run", "collect"))
