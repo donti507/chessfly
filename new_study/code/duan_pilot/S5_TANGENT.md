@@ -33,7 +33,7 @@ Audit all 140 cases. Report and exclude source-ineligible cells equally across m
 
 Pair methods within model, seed and target. Report v3 intact percentage-point differences. Average targets within each seed and model, then average eligible seeds within each model and weight the models equally. Resample whole seeds with replacement using the same paired indices across targets, models and methods, PCG64 seed 11019, 2,000 draws and a 95% percentile interval.
 
-After selections are locked, report within-case Spearman correlation of raw TDS versus intact percentage among bump-surviving candidates in the full pool. Use average ranks for ties. Report undefined cases and valid counts without zero imputation. Apply the same target, seed and equal-model averaging to defined correlations. **Early kill if the aggregate is below 0.2.** This literal signed criterion penalizes negative correlations even though lower TDS paired with higher intact yields a negative correlation. Report the sign explicitly. No sign flip or absolute value after seeing results.
+After selections are locked, compute within-case Spearman correlations of (-TDS) with intact_pct among bump-surviving candidates in the full pool. Also report raw TDS correlations with intact_pct. Use average ranks for ties. Report undefined cases and valid counts without zero imputation. Apply the same target, seed and equal-model averaging to defined correlations. **Early kill if the aggregate within-case Spearman of (-TDS) with intact_pct is below 0.2.** This corrects a sign error found before implementation or results. Lower TDS indicates a better repair.
 
 ## Advancement and review boundary
 
