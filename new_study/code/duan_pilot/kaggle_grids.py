@@ -157,3 +157,11 @@ def launch_combined_confirm(part, code, base):
         raise ValueError(part)
     _launch(part, code, Path(base)/"combined_confirm", 5*3600+25*60,
             "duan_pilot.combined_confirm_runner", ("freeze", "run", "collect"))
+
+
+def launch_s1_v2(part, code, base):
+    """Prepare/resume the exploratory A screen; same frozen inputs on reruns."""
+    if part != "S1V2_A":
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"s1_v2", 5*3600+25*60,
+            "duan_pilot.s1_v2", ("freeze", "fit", "train", "run", "collect"))
