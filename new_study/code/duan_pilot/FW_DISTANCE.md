@@ -51,3 +51,12 @@ Repeat the analysis for model C as secondary and EXPLORATORY. Neither model C
 nor `HTTA-search` can change the decision. Report all results as EXPLORATORY.
 
 Design specified by the requester and documented by OpenAI Codex.
+
+## Secondary within-seed analysis (EXPLORATORY)
+
+Type distance is identical across seeds for each target, while FWD can vary
+by seed. For each model and outcome, rank the seven targets within each
+seed using average ranks for ties. Compute Spearman correlations of FWD and
+type distance separately with negative intact percentage within that seed.
+Report each correlation averaged equally over the ten seeds and the difference
+of those means. This secondary comparison leaves the pooled decision unchanged.
