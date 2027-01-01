@@ -1,0 +1,39 @@
+EXPLORATORY S5 L2 — CPU execution PASS. No aggregate gate or winner decision.
+
+A seed 0, FAFB. Reused the PR #32 source checkpoint with SHA-256
+9d4ade25bad52678c8b1fc0ac0b915c08b77d9afc1d1da47be35e0cb754b12e8.
+Hemibrain min EPG range 1.0055649294511375, max absolute principal
+log multiplier 0.01074566354030725. Ten of 16 source searches hit
+the optimizer budget. Target searches reported 331 warnings out of
+400. Finite terminal iterates were retained, without assuming convergence.
+
+All 25 candidates produced finite TDS. Ten passed the bump guard, eight
+also passed the shared guards. HTTA shortlist 15, 16, 22, 18, 7 had no
+bump survivors. All gains and selection identities were fixed before
+evaluation except for the evaluation-only oracle.
+
+Method                  Candidate       v3 intact %
+none                    unadapted       80.645161
+HTTA-search             15              70.967742
+Duan-HOLD               10              74.193548
+random                  10              74.193548
+S5                      fallback        80.645161
+S5-full                 8               29.032258
+oracle-best-of-25       7               74.193548
+
+Within-case Spearman on all ten bump survivors was +0.018293 for
+negative TDS and -0.018293 for raw TDS. Initial reporting filtered
+by the HTTA guards too (eight candidates, negative-TDS rho -0.216883).
+Corrected the denominator to all bump survivors using the stored
+candidate evaluation, verified all seven choices and intact values
+unchanged and cross-checked raw rho via pandas. No refit or tuning.
+See smoke_candidates.csv for the underlying records.
+
+Wall 172.60 s, including wiring and source preparation 21.88 s and case
+150.71 s. Serial CPU projection (20 x 21.88 + 140 x 150.71)/3600 =
+5.98 hours, excluding source training. Assumes the same time for model C
+and other wiring sizes. Compilation, session restarts, CPU contention
+and parallel workers can change wall time. No Kaggle run.
+
+OpenAI Codex executed the smoke and recorded results. Commands in the
+duan_pilot README. 19 tests passed normally and with python -O.

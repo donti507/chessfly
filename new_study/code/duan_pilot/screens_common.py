@@ -357,8 +357,8 @@ def prepare_wiring(out, archive=runner.ARCHIVE):
     return hb, targets, checks, magnitude
 
 
-def source_for(out, hb, model, seed, update, allowed_seeds):
-    if model not in MODELS or seed not in allowed_seeds:
+def source_for(out, hb, model, seed, update, allowed_seeds, allowed_models=MODELS):
+    if model not in allowed_models or seed not in allowed_seeds:
         raise ValueError("Exploratory source identity only")
     setting = design.setting(model)
     net = grid_fit.configured(hb, setting)

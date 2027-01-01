@@ -165,3 +165,13 @@ def launch_s1_v2(part, code, base):
         raise ValueError(part)
     _launch(part, code, Path(base)/"s1_v2", 5*3600+25*60,
             "duan_pilot.s1_v2", ("freeze", "fit", "train", "run", "collect"))
+
+
+def launch_s5(part, code, base, sources=None):
+    """Exploratory L2 screen using existing PR #32 development checkpoints."""
+    if part != "S5":
+        raise ValueError(part)
+    sources = Path(base)/"s4_dynamics" if sources is None else Path(sources)
+    _launch(part, code, Path(base)/"s5_tangent", 5*3600+25*60,
+            "duan_pilot.s5_runner", ("freeze", "run", "collect"),
+            ("--sources", str(sources.resolve())))
