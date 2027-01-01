@@ -170,3 +170,27 @@ See the [HTTA v1.1 confirmation protocol](CONFIRMATION.md) for H3 and H4.
 [PRINCIPLE v1](PRINCIPLE.md) covers coarse-graining and leave-one-fly-out training.
 
 [Exploratory TTA baselines](TTA_BASELINES.md) use PR #13 fitted sources only.
+
+## EXPLORATORY functionally weighted distance
+
+[Design and fixed decision](FW_DISTANCE.md). From `new_study/code` with CPU JAX,
+NumPy, SciPy, pandas and Matplotlib installed, run
+
+```bash
+python -m unittest duan_pilot.test_fw_distance
+python -O -m unittest duan_pilot.test_fw_distance
+python -m duan_pilot.fw_distance "/path/SC A.zip" "/path/SC C.zip"
+```
+
+Each PR #28 Kaggle archive must contain `screens_jan/per_case.csv` and
+`screens_jan/{model}/{seed}/source.npz` for development seeds 0–9.
+The runner differentiates `pilot.loss` on the 32 standard source cues.
+It uses the reverse `scoring.alignment(target, hemibrain)` gather on both
+axes to express each signed target matrix in source order. The forward
+map can repeat indices and has no unique inverse. No gains are adapted.
+
+Outputs in `new_study/results/fw_distance` are `cases.csv` (the `none` and
+`HTTA-search` columns are v3 intact percentages) and `summary.txt`.
+Undefined correlations propagate as NaN and their counts are reported.
+OpenAI Codex wrote the design, implementation, tests and these instructions
+from the requester's protocol.

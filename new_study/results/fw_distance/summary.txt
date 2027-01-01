@@ -1,0 +1,13 @@
+EXPLORATORY | v3 Spearman vs -intact_pct | 70 cases per model
+Paired whole-seed bootstrap | 11019 | 2000 draws | 95% percentile CI
+A none pooled FWD=-0.077808 type=0.199300 delta=-0.277108 CI=[-0.487408, -0.025907] undefined draws=0
+  secondary within-seed mean FWD=0.072440 type=0.222138 delta=-0.149699 undefined seeds=0
+Primary decision REJECTED
+A HTTA-search pooled FWD=0.172248 type=0.594739 delta=-0.422491 CI=[-0.567061, -0.253058] undefined draws=0
+  secondary within-seed mean FWD=0.434198 type=0.667035 delta=-0.232837 undefined seeds=0
+C none undefined intact_pct for 14 cases with zero eligible cues (seeds [0, 2]). No imputation or exclusion.
+C none pooled FWD=nan type=nan delta=nan CI=[nan, nan] undefined draws=1781
+  secondary within-seed mean FWD=nan type=nan delta=nan undefined seeds=3
+C HTTA-search undefined intact_pct for 14 cases with zero eligible cues (seeds [0, 2]). No imputation or exclusion.
+C HTTA-search pooled FWD=nan type=nan delta=nan CI=[nan, nan] undefined draws=1781
+  secondary within-seed mean FWD=nan type=nan delta=nan undefined seeds=2
