@@ -59,6 +59,8 @@ For each of S1, S2 and S3 report screen minus HTTA-search and screen minus Duan-
 
 Also report within-case Spearman rank correlation between each selector's selection score and candidate `intact_pct` after evaluation (negative loss for minimized objectives, predicted score for S1, random ranking for random, own candidate pool for S3; none/oracle without an independent selector score have no meaningful independent correlation). Use average ranks for ties; report undefined correlations (too few valid candidates or constant values), valid case counts and descriptive aggregate of per-case correlations; do not replace undefined values with zeros. Oracle is a ceiling, not evidence of ranking quality.
 
+Records missing for infrastructure reasons (crash, timeout, preempted or expired Kaggle/HPC session, out-of-memory) are rerun with identical code, seeds and inputs before the winner decision, and the rerun is logged. Records that complete with nonfinite values, guard rejections or fallbacks are data and are never rerun. If a cell is still missing after two reruns, it is reported as missing and the incomplete-grid rule applies.
+
 ## Winner rule (fixed now)
 
 - Eligible: gain over HTTA-search ≥ 3 intact percentage points with paired 95% CI lower bound > 0 on development seeds 0–9, and mean gain over Duan-HOLD ≥ 0 (on the screen's applicable models). Require the complete paired grids for both contrasts.
