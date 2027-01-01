@@ -1,0 +1,31 @@
+EXPLORATORY — Gemini tests, A seed 0 only, CPU
+Source reconstructed with explicit authorization; source training seconds: 172.249
+Source snapshot SHA256: 43a78217f5e00372834cdd3b971d699cc50b9f9d852db9635f92b8de296233ff; prior: 43a78217f5e00372834cdd3b971d699cc50b9f9d852db9635f92b8de296233ff; byte-identical: True
+Prior P0 diagnostic comparison (h=1e-4; verification seconds 9.361):
+ draw  fd_error  prior_fd_error  min_std  prior_min_std  settle_residual  prior_settle_residual  match
+    0  0.000003        0.000003 0.201808       0.201808         0.041311               0.041311   True
+    1  0.000004        0.000004 0.214477       0.214477         0.037219               0.037219   True
+    2  0.000156        0.000156 0.216689       0.216689         0.010515               0.010515   True
+    3  0.000004        0.000004 0.195476       0.195476         0.021147               0.021147   True
+    4  0.000002        0.000002 0.197734       0.197734         0.018182               0.018182   True
+    5  0.000001        0.000001 0.207632       0.207632         0.023952               0.023952   True
+Verification tolerances: FD relative error rtol=1e-4, atol=1e-10; std/residual rtol=1e-6, atol=1e-8.
+Test 1: REJECTED; seconds 5.659
+  d  htta_loss  intact_pct  intact_drop_pp  mean_abs_heading_deg  random_median_loss  criterion_met
+0.0   0.000000       100.0             0.0              2.926357            0.000000          False
+0.1   0.009319       100.0             0.0              3.149016            0.002163          False
+0.2   0.020797       100.0             0.0              3.352998            0.004901          False
+0.4   0.054661        90.0            10.0              3.755819            0.014106          False
+0.8   0.673846        60.0            40.0              9.864882            0.063586          False
+Test 3: REJECTED; seconds 1110.719
+ draw  cond_gram_M  cond_gram_Mplus  condition_drop dominant_type  max_recovery_error  solver_success  nfev
+    0   113.267944        100.74322        1.124323           EPG        6.583484e-13            True    52
+    1   113.267944        100.74322        1.124323           EPG        3.512343e-11            True     8
+    2   113.267944        100.74322        1.124323           EPG        1.183727e+00           False   600
+    3   113.267944        100.74322        1.124323           EPG        1.300062e-01           False   600
+    4   113.267944        100.74322        1.124323           EPG        3.219647e-15            True     7
+    5   113.267944        100.74322        1.124323           EPG        6.880894e-02           False   600
+Condition numbers and singular vectors evaluated at true gains; prior P0b at fitted gains.
+Total CPU wall seconds for diagnostic and both tests: 1126.171
+No seeds 40–49, GPU or Kaggle; earlier files untouched.
+AI-use disclosure: ChatGPT implemented and ran the exploratory tests specified by MD Ali Ashraf Yad.
