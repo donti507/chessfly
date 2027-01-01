@@ -1,0 +1,39 @@
+EXPLORATORY — S1 v2 CPU smoke only; not a winner decision
+PASS: model A, seed 60; 2 real targets; 5 shared candidates; 6 synthetic shifts.
+Smoke shifts: 0,1,4,5 (F1,F2,F5,F6 singles), 30,31 (composites); chosen to exercise both families and held-out path.
+Backend: cpu, JAX 0.12.2, sklearn 1.10.0
+Synthetic candidates: 30; guard passing: 24; missing shifts: []
+Centred labels: 30; trained on reduced smoke only.
+Real records: 12; finite intact: 12; fallbacks: 0
+Real outcomes (smoke only):
+target            method status  intact_pct
+  fafb       HTTA-search     ok   74.193548
+  fafb         Duan-HOLD     ok   41.935484
+  fafb            random     ok   41.935484
+  fafb                S1     ok   51.612903
+  fafb              none     ok   61.290323
+  fafb oracle-best-of-25     ok   74.193548
+  mcns       HTTA-search     ok   48.387097
+  mcns         Duan-HOLD     ok   48.387097
+  mcns            random     ok   54.838710
+  mcns                S1     ok   74.193548
+  mcns              none     ok   61.290323
+  mcns oracle-best-of-25     ok   74.193548
+Held-out family (smoke only; undefined not imputed):
+family  mean_spearman  valid  undefined         run_label          analysis
+    F5            NaN      0          1 EXPLORATORY S1 v2 EXPLORATORY S1 v2
+    F6            NaN      0          1 EXPLORATORY S1 v2 EXPLORATORY S1 v2
+pooled            NaN      0          2 EXPLORATORY S1 v2 EXPLORATORY S1 v2
+Calibration seconds: 5.680; source preparation seconds: 173.488
+Synthetic seconds: 4.794; predictor seconds: 0.077; real seconds: 4.114
+Total smoke wall seconds: 188.185
+Projected CPU-equivalent serial hours: 20 source preparations=0.964, 15000 synthetic candidates=0.666, 1750 real candidates=0.200, total=1.830.
+GPU-hour planning proxy at assumed equal throughput: 1.830; NOT a GPU benchmark. Actual GPU speed unknown; launcher is CPU only.
+Linear candidate-count extrapolation includes per-case overhead scaled as candidate work; actual predictor fit scales with sample count, compilation/amortization and parallelism differ, so estimate is rough.
+No Kaggle/Eagle/GPU or forbidden seeds used. AI-use disclosure: ChatGPT implemented and ran this smoke.
+Post-smoke reproducibility check: preserve completed records. The default regressor now receives a reproducible NumPy global RNG context (11019), restored immediately after each fit; get_params remains identical to a fresh default instance. With stored synthetic labels, all allowed predictions and separate leaky predictions were byte-identical to the smoke; the held-out summary was unchanged. No real evaluation or selection was rerun.
+Final tests: 11/11 regular Python, 11/11 python -O. The initial 10-test suites also passed before the repeatability-only addition.
+The default min_samples_leaf=20 prevents a split with 24 eligible training examples. S1 and held-out predictions are constant; real within-case S1 Spearman and both held-out correlations are undefined. No tuning or imputation.
+The oracle-best-of-25 identifier is inherited from the full-budget comparator; in this reduced smoke it is best-of-FIVE.
+Real candidate tables and evaluated gain arrays matched exactly; both selection lock files preceded evaluation. Each real case had four guard-passing candidates.
+External wall: 198.907 s, user CPU: 331.834 s, system CPU: 119.741 s. If the measured aggregate CPU/wall ratio (2.27) transfers, rough core-hour proxy is 4.15; the 1.830 h estimate above is serial CPU-equivalent wall time, not measured core-hours. Actual GPU time is unknown.
