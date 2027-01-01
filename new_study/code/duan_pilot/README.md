@@ -194,3 +194,49 @@ Outputs in `new_study/results/fw_distance` are `cases.csv` (the `none` and
 Undefined correlations propagate as NaN and their counts are reported.
 OpenAI Codex wrote the design, implementation, tests and these instructions
 from the requester's protocol.
+
+## S4 dynamics screen (EXPLORATORY)
+
+See [the frozen design](S4_DYNAMICS.md). Run from `new_study/code` with
+the same CPU JAX, NumPy, pandas, SciPy and scikit-learn environment as S1.
+
+```sh
+export JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m unittest duan_pilot.test_s4_dynamics duan_pilot.test_s1_v2
+python -O -m unittest duan_pilot.test_s4_dynamics duan_pilot.test_s1_v2
+python -m duan_pilot.s4_smoke --out "$(mktemp -d)"
+```
+
+The smoke trains A seed 0, uses wiring-only calibration and exercises five
+candidates for one synthetic shift per S1 v1 family. Two of those shifts
+exercise all six methods. Target names in smoke records identify the
+candidate RNG stream only. No real-target performance is computed.
+
+The five consecutive state blocks in each delay vector give 105 coordinates
+and 16 × 195 within-cue transitions. For reproducible linear algebra the
+bin containing the first EPG is listed first, a cyclic permutation after
+binning. Scores use the principal complex log. Undefined scores are
+nonfinite rejections. PR #28's evaluation-only `leaky_change` is the mean
+absolute graded drift in degrees across valid v3 cues. Undefined pairs
+are counted and excluded from Spearman correlations.
+
+After review, the CPU Kaggle entry point is
+`duan_pilot.kaggle_grids.launch_s4("S4", code, base)`, where `code` points
+to `new_study/code`. It freezes inputs, runs synthetic cases, writes
+`base/s4_dynamics/gate.json` before real evaluation, and collects
+`methods.csv` and `summary.json`. A LEAKY result allows control reporting
+only. Undefined or incomplete gates block real evaluation. Retain the
+output directory across sessions and resume with the identical inputs.
+Each interrupted cell has at most two retries. Completed numerical
+outcomes, including rejected candidates and fallbacks, stay on disk.
+
+The grid audit checks all 840 method records. The same source eligibility
+mask applies to every comparator. The summary separately reports
+source-ineligible cases, missing records, and numbers of valid and total
+within-case correlations. Bootstrap resampling keeps the same seed draws
+for both models, averaging eligible seed means separately within model
+before giving A and C equal weight.
+
+OpenAI Codex wrote the S4 modules, tests, launcher, shared helper update,
+smoke notes and these instructions using the requester's design and
+PR #28 at db040a87499800fc9e53080ab06d3d7899d8355e.
