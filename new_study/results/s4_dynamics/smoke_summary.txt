@@ -1,0 +1,31 @@
+EXPLORATORY S4 — CPU smoke PASS, full gate pending
+
+Model A seed 0, 1,500 training steps. Wiring-only calibration. Six S1 v1
+synthetic shifts (F1–F6), first five shared candidates each. F1 and F2
+also exercised the six-method comparison path using synthetic wiring.
+No real-target outcomes, confirmation seeds, Kaggle or GPU runs.
+
+30/30 finite S4 scores, 24/30 passed guards. Twelve method rows, zero
+fallbacks. Reduced diagnostic Spearman rho = -0.026539 on 22 valid pairs
+(8 undefined). This cannot clear the 3,750-candidate leakage gate.
+No winner decision.
+
+CPU JAX 0.12.2. Source training took 556.61 s. In a separate process,
+source reload and reference preparation took 2.51 s. Per-family seconds
+including selection and evaluation were 4.409, 1.588, 1.027, 1.300,
+1.137 and 1.050. F1 includes first-call compilation.
+
+Rough serial CPU projection on this machine
+  20 sources × (556.61 + 2.51) s                         3.11 h
+  3,750 synthetic candidates × (4.514 / 20) s            0.24 h
+  3,500 real candidates × (5.997 / 10) s                 0.58 h
+  Total using unrounded components                       3.92 h
+
+This extrapolation assumes A training cost for C and uses synthetic
+comparisons as a proxy for real targets. Compilation, target sizes,
+wiring setup, session restarts and parallel contention can change timing.
+No Kaggle wall time was measured.
+
+From new_study/code, use the S4 commands in duan_pilot/README.md.
+Normal and optimized unittest runs each passed 21 tests (S4 and S1 v2).
+OpenAI Codex implemented and ran this CPU smoke.

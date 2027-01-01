@@ -165,3 +165,11 @@ def launch_s1_v2(part, code, base):
         raise ValueError(part)
     _launch(part, code, Path(base)/"s1_v2", 5*3600+25*60,
             "duan_pilot.s1_v2", ("freeze", "fit", "train", "run", "collect"))
+
+
+def launch_s4(part, code, base):
+    """CPU development screen. Finish the synthetic gate before real cases."""
+    if part != "S4":
+        raise ValueError(part)
+    _launch(part, code, Path(base)/"s4_dynamics", 5*3600+25*60,
+            "duan_pilot.s4_dynamics", ("freeze", "fit", "gate", "run", "collect"))
