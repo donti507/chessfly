@@ -92,3 +92,16 @@ class FWDistance(unittest.TestCase):
         x = np.arange(21.).reshape(3, 7)
         x[2] = 0.
         self.assertTrue(np.isnan(fw.correlations(x)).all())
+
+    def test_zero_eligible_secondary(self):
+        data = pd.concat([fw.INDEX.to_frame(index=False).assign(
+            method=m, model="C", intact_pct=50., eligible_cues=20) for m in fw.METHODS])
+        data.loc[data.seed.eq(0), ["intact_pct", "eligible_cues"]] = [np.nan, 0]
+        wide = fw.outcomes(data, "C")
+        self.assertEqual(len(wide), 70)
+        self.assertTrue(wide.loc[0].isna().all().all())
+        for invalid in (data.iloc[1:], data.assign(eligible_cues=1)):
+            with self.assertRaises(ValueError):
+                fw.outcomes(invalid, "C")
+        with self.assertRaises(ValueError):
+            fw.outcomes(data.assign(model="A"), "A")

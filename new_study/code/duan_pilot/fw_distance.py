@@ -64,7 +64,12 @@ def outcomes(table, model):
     if not selected.model.eq(model).all():
         raise ValueError("Wrong screen model")
     wide = selected.pivot(index=["seed", "target"], columns="method", values="intact_pct")
-    if set(wide.index) != set(INDEX) or not np.all((wide >= 0) & (wide <= 100)):
+    valid = selected.intact_pct.between(0, 100)
+    if model == "C" and "eligible_cues" in selected:
+        # Keep undefined secondary outcomes in the frozen 70-case cohort.
+        valid |= selected.intact_pct.isna() & selected.eligible_cues.eq(0)
+    if (set(wide.index) != set(INDEX) or set(wide.columns) != set(METHODS)
+            or len(selected) != len(INDEX)*len(METHODS) or not valid.all()):
         raise ValueError("Incomplete or invalid screen")
     return wide.loc[INDEX, list(METHODS)]
 
@@ -95,6 +100,11 @@ def summary(cases):
              "Paired whole-seed bootstrap | 11019 | 2000 draws | 95% percentile CI"]
     for model, frame in cases.groupby("model"):
         for method in METHODS:
+            if method in frame and frame[method].isna().any():
+                missing = frame[frame[method].isna()]
+                seeds = sorted(set(missing.index.get_level_values("seed")))
+                lines.append(f"{model} {method} undefined intact_pct for {len(missing)} cases "
+                             f"with zero eligible cues (seeds {seeds}). No imputation or exclusion.")
             (a, b), within, delta = compare(frame, method)
             low, high = np.percentile(delta, [2.5, 97.5])
             u, v = within.mean(axis=0)
