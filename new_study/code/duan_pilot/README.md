@@ -194,3 +194,60 @@ Outputs in `new_study/results/fw_distance` are `cases.csv` (the `none` and
 Undefined correlations propagate as NaN and their counts are reported.
 OpenAI Codex wrote the design, implementation, tests and these instructions
 from the requester's protocol.
+
+## S5 tangent defect (EXPLORATORY, L2)
+
+See [the corrected design](S5_TANGENT.md). From `new_study/code`, use
+the CPU screen environment with JAX 0.12.2 and SciPy. Set `SOURCES` to
+the PR #32 output root containing `A/0/source.npz` and the other
+development checkpoints. S5 never trains replacement sources.
+
+```sh
+export JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m unittest duan_pilot.test_s5_tangent duan_pilot.test_s1_v2
+python -O -m unittest duan_pilot.test_s5_tangent duan_pilot.test_s1_v2
+python -m duan_pilot.s5_smoke --sources "$SOURCES" --out "$(mktemp -d)/smoke"
+```
+
+The smoke uses all 25 candidates for A seed 0 on FAFB. It requires only
+that source checkpoint. The full launcher, for use after review, is
+`duan_pilot.kaggle_grids.launch_s5("S5", code, base, sources)`. It
+requires all 20 development checkpoints. Resume with identical inputs
+and the same `base/s5_tangent` output. The runner fingerprints code,
+wiring and checkpoints, reuses locked scores after interruptions and
+permits up to two retries per incomplete case.
+
+### Numerical conventions
+
+- Use the existing wiring MDS and bidirectional EPG partner weights in
+  `positions.py`. Neurons without a defined phase receive the type mean.
+- Source preparation uses the final settled snapshot for each of the
+  16 adaptation trials. Center on the strongest EPG cell in each static
+  snapshot, pool equal offsets within type and periodically interpolate
+  to 16 bins. Neither cue values nor a decoded trajectory enter TDS.
+- The autonomous map uses the original time constants, activation,
+  gain-scaled recurrent weights and bias. Use float64 locally for
+  L-BFGS-B and Jacobians. Retain finite terminal iterates at the fixed
+  budget and report optimizer warnings. A terminal iterate need not
+  be a converged fixed point.
+- Contrast is EPG maximum minus minimum. For each hemibrain checkpoint
+  use the smallest contrast and largest absolute principal complex
+  log multiplier over its 16 starts. Save these in `guards.json`.
+  `calibration.npz` stores the profile and rows of contrast, log distance,
+  defect, squared residual and optimizer status. All 16 target starts
+  must satisfy both bounds and yield finite diagnostics.
+- The shortlist uses descending negative HTTA loss before applying the
+  bump guard. The two S5 methods share full-pool rank diagnostics
+  across all bump survivors, including HTTA guard rejections.
+  `spearman` uses negative TDS and `raw_spearman` uses raw TDS. Undefined
+  correlations stay missing. Only the complete development grid can
+  trigger the aggregate early kill or qualify the primary method.
+
+Inspect per-case scores, pre-evaluation choices, evaluation and method
+tables under `real`. The top-level `methods.csv` and `summary.json` report
+eligibility, missing records, paired comparisons, model and target
+effects, rank diagnostics and the screen decision.
+
+OpenAI Codex wrote the S5 modules, tests, launcher, documentation and
+smoke notes from the approved design. The runner and shared source
+helper reuse PR #32 at 75641cd6e97dfe5fd04e8fdcc6c3f8075dc7d302.
